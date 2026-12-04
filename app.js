@@ -24,6 +24,20 @@
     $("authSubmit").textContent=t(mode);
     $("password").autocomplete=mode==="signup"?"new-password":"current-password";
   }
+
+  function openSideMenu(){
+    $("sideMenu").classList.add("open");
+    $("sideMenuBackdrop").classList.remove("hidden");
+    $("sideMenuToggle").setAttribute("aria-expanded","true");
+    document.body.style.overflow="hidden";
+  }
+  function closeSideMenu(){
+    const menu=$("sideMenu"); if(!menu)return;
+    menu.classList.remove("open");
+    $("sideMenuBackdrop").classList.add("hidden");
+    $("sideMenuToggle")?.setAttribute("aria-expanded","false");
+    document.body.style.overflow="";
+  }
   function switchView(view){
     document.querySelectorAll(".view-panel").forEach(p=>p.classList.add("hidden"));
     $("view-"+view)?.classList.remove("hidden");
@@ -32,6 +46,7 @@
     if(view==="history")renderHistory();
     if(view==="merchant")loadMerchantStores();
     if(view==="wallet")loadCard();
+    closeSideMenu();
     if(view==="admin"&&(profile?.role==="platform_admin"||memberships.some(m=>m.active&&["owner","manager"].includes(m.store_role))))adminPanel("overview");
   }
   async function init(){
@@ -375,6 +390,10 @@
     $("language").addEventListener("change",e=>setLanguage(e.target.value));
     $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();localStorage.removeItem("fp-qr-token");showAuth();});
     $("mainTabs").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)switchView(b.dataset.view);});
+    $("sideMenuToggle").addEventListener("click",openSideMenu);
+    $("sideMenuClose").addEventListener("click",closeSideMenu);
+    $("sideMenuBackdrop").addEventListener("click",closeSideMenu);
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSideMenu();});
     document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.go)));
     $("createCardBtn").addEventListener("click",()=>createCard(false).catch(e=>toast(e.message)));
     $("rotateCardBtn").addEventListener("click",()=>{if(confirm("L'ancien QR sera invalidé. Continuer ?"))createCard(true).catch(e=>toast(e.message));});
