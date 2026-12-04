@@ -25,3 +25,27 @@
   box-shadow: 0 0 0 1000px #080e20 inset !important;
   transition: background-color 999999s ease-out 0s;
 }
+
+/* Explicit high-contrast text for all authentication fields on Android Chrome */
+#authForm input,
+#authForm input[type="email"],
+#authForm input[type="password"],
+#authForm input[type="text"],
+#authForm input:autofill,
+#authForm input:-webkit-autofill,
+#authForm input:-webkit-autofill:focus {
+  color: #f6f7ff !important;
+  -webkit-text-fill-color: #f6f7ff !important;
+  caret-color: #f6f7ff !important;
+  opacity: 1 !important;
+}
+#authForm input:-webkit-autofill,
+#authForm input:-webkit-autofill:hover,
+#authForm input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #080e20 inset !important;
+  box-shadow: 0 0 0 1000px #080e20 inset !important;
+}
+#authForm input::placeholder {
+  color: #8793b2 !important;
+  -webkit-text-fill-color: #8793b2 !important;
+}
