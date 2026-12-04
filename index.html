@@ -36,8 +36,14 @@
           <div id="nameField" class="field hidden"><label data-i18n="fullName">Nom complet</label><input id="fullName" autocomplete="name" placeholder="Votre nom"></div>
           <div class="field"><label data-i18n="email">Adresse e-mail</label><input id="email" type="email" required autocomplete="email" placeholder="nom@exemple.com"></div>
           <div class="field"><label data-i18n="password">Mot de passe</label><input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••"></div>
+          <button id="forgotPasswordBtn" class="btn btn-ghost btn-wide" type="button">Mot de passe oublié ?</button>
           <button id="resendConfirmationBtn" class="btn btn-ghost btn-wide" type="button">Renvoyer l’e-mail de confirmation</button>
           <button id="authSubmit" class="btn btn-primary btn-wide" type="submit" data-i18n="login">Connexion</button>
+        </form>
+        <form id="passwordRecoveryForm" class="hidden">
+          <div class="field"><label for="newPassword">Nouveau mot de passe</label><input id="newPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="8 caractères minimum"></div>
+          <div class="field"><label for="confirmPassword">Confirmer le mot de passe</label><input id="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Répétez le mot de passe"></div>
+          <button id="saveNewPasswordBtn" class="btn btn-primary btn-wide" type="submit">Enregistrer le nouveau mot de passe</button>
         </form>
         <div id="authMessage" class="message" role="status"></div>
         <div class="auth-foot"><span class="tiny-lock">▣</span><span data-i18n="privacy">Vos informations restent protégées.</span></div>
