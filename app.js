@@ -381,6 +381,11 @@
     }catch(e){msg("authMessage",e.message,"error");}
   }
   function bind(){
+    // Bind navigation first so the menu works even if an unrelated admin binding fails.
+    $("sideMenuToggle")?.addEventListener("click",openSideMenu);
+    $("sideMenuClose")?.addEventListener("click",closeSideMenu);
+    $("sideMenuBackdrop")?.addEventListener("click",closeSideMenu);
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSideMenu();});
     bindAdmin(); $("pendingLogout").addEventListener("click",async()=>{await db.auth.signOut();showAuth();}); $("requestRole").addEventListener("change",()=>{const role=$("requestRole").value;$("requestStore").required=["store_owner","staff"].includes(role);});
     document.querySelectorAll("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>authTab(b.dataset.authTab)));
     $("authForm").addEventListener("submit",authSubmit);
@@ -390,10 +395,6 @@
     $("language").addEventListener("change",e=>setLanguage(e.target.value));
     $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();localStorage.removeItem("fp-qr-token");showAuth();});
     $("mainTabs").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)switchView(b.dataset.view);});
-    $("sideMenuToggle").addEventListener("click",openSideMenu);
-    $("sideMenuClose").addEventListener("click",closeSideMenu);
-    $("sideMenuBackdrop").addEventListener("click",closeSideMenu);
-    document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSideMenu();});
     document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.go)));
     $("createCardBtn").addEventListener("click",()=>createCard(false).catch(e=>toast(e.message)));
     $("rotateCardBtn").addEventListener("click",()=>{if(confirm("L'ancien QR sera invalidé. Continuer ?"))createCard(true).catch(e=>toast(e.message));});
