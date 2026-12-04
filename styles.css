@@ -282,3 +282,27 @@
   #sideMenuBackdrop{z-index:10010!important}
   #sideMenu.side-menu{z-index:10020!important}
 }
+
+
+/* Smart Table exact header placement: hamburger is the first item in the app topbar. */
+@media(max-width:700px){
+  body #appView .welcome-row #sideMenuToggle{display:none!important}
+  body>.topbar #sideMenuToggle.hamburger-button{
+    display:inline-flex!important;position:static!important;inset:auto!important;transform:none!important;
+    width:42px;height:42px;flex:0 0 42px;align-items:center;justify-content:center;
+    gap:5px;padding:10px;border:1px solid rgba(181,194,255,.2);border-radius:12px;
+    background:#141d38;box-shadow:0 5px 16px #0003;cursor:pointer;z-index:auto!important;
+  }
+  body>.topbar #sideMenuToggle.hamburger-button span{display:block;width:19px;height:2px;border-radius:2px;background:#f6f7ff}
+  body>.topbar{display:flex;align-items:center;gap:12px}
+  body>.topbar .brand{flex:1;min-width:0}
+  body>.topbar .top-actions{flex:0 0 auto}
+  #sideMenuToggle[aria-expanded="true"]{visibility:visible!important;pointer-events:auto!important}
+  #sideMenu .side-menu-head{display:flex!important;align-items:center;justify-content:space-between;padding:0 0 28px!important}
+  #sideMenu .side-menu-brand{display:flex;align-items:center;gap:11px;color:#fff}
+  #sideMenu .side-menu-brand .brand-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,#19c5cf,#4e75f2 55%,#9a5fe8);font-size:25px;font-weight:900}
+  #sideMenu .side-menu-brand b{font-size:18px;letter-spacing:.3px}
+  #sideMenu .side-menu-brand em{font-style:normal;color:#a9b9e4}
+  #sideMenu .side-menu-label{font-size:11px;font-weight:800;letter-spacing:1.2px;color:#a9b9e4;padding:8px 12px 20px}
+}
+@media(min-width:701px){body>.topbar #sideMenuToggle{display:none!important}}
