@@ -236,6 +236,7 @@
     $("adminTransactionsList").innerHTML=rows.length?rows.map(x=>'<div class="admin-row"><div><b>'+esc(x.entry_type)+' · '+(Number(x.points_delta)>0?"+":"")+number(x.points_delta)+' pts</b><div class="activity-meta">'+esc(x.note||"")+' · '+new Date(x.created_at).toLocaleString()+'</div><div class="admin-id">Customer '+esc(x.customer_id)+' · Store '+esc(x.store_id||"—")+'</div></div></div>').join(""):'<div class="empty-state">No transactions.</div>';
   }
   async function loadAdminEarningRules(){
+    if(!adminStores.length)await loadAdminStores();
     const rows=await adminQuery("fp_earn_rules","id,store_id,name,spend_step_dzd,points_per_step,minimum_purchase_dzd,active,starts_at,ends_at","created_at");
     const stores=new Map(adminStores.map(s=>[s.id,s.name]));
     $("earningRulesList").innerHTML=rows.length?rows.map(r=>'<div class="admin-row"><div><b>'+esc(stores.get(r.store_id)||"Store")+' · '+esc(r.name)+'</b><div class="activity-meta">'+number(r.points_per_step)+' point(s) / '+number(r.spend_step_dzd)+' DZD · minimum '+number(r.minimum_purchase_dzd)+' DZD · '+(r.active?"Active":"Inactive")+'</div></div><button class="btn btn-ghost" type="button" data-rule-toggle="'+r.id+'" data-active="'+r.active+'">'+(r.active?"Pause":"Activate")+'</button></div>').join(""):'<div class="empty-state">No earning rules yet.</div>';
@@ -255,6 +256,12 @@
     await loadAdminEarningRules();
   }
   async function toggleEarningRule(id,active){
+    const {data:rule,error:readError}=await db.from("fp_earn_rules").select("store_id").eq("id",id).single();
+    if(readError)throw readError;
+    if(!active){
+      const {error:disableError}=await db.from("fp_earn_rules").update({active:false}).eq("store_id",rule.store_id).eq("active",true);
+      if(disableError)throw disableError;
+    }
     const {error}=await db.from("fp_earn_rules").update({active:!active}).eq("id",id);
     if(error)throw error;
     await loadAdminEarningRules();
