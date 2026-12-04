@@ -116,7 +116,7 @@
  .welcome-row>div:first-child{min-width:0}
  .side-menu{position:fixed;z-index:1002;inset:0 auto 0 0;width:min(290px,84vw);height:100dvh;padding:22px 18px;transform:translateX(-105%);transition:transform .24s ease;box-shadow:18px 0 45px #0006;border:0;border-radius:0;overflow-y:auto;background:linear-gradient(160deg,#151f40,#090f22)}
  [dir="rtl"] .side-menu{inset:0 0 0 auto;transform:translateX(105%)}
- .side-menu.sidebar-open{transform:translateX(0)}
+ .side-menu.open{transform:translateX(0)}
  .side-menu-head{padding:0 0 24px}
  .side-menu-head button{display:grid;place-items:center;margin-left:auto;width:34px;height:34px;border:1px solid #ffffff40;border-radius:9px;background:#ffffff14;color:#fff;font-size:23px;line-height:1}
  [dir="rtl"] .side-menu-head button{margin-left:0;margin-right:auto}
@@ -128,3 +128,20 @@
  .side-menu-toggle{position:static}
 }
 @media(min-width:701px){.side-menu-head button{display:none}}
+
+
+/* Desktop navigation remains visible; the drawer is mobile-only. */
+@media(min-width:701px){
+  #sideMenuToggle,#sideMenuClose,#sideMenuBackdrop,.side-menu-head{display:none!important}
+  #sideMenu.side-menu{position:static!important;inset:auto!important;width:100%!important;height:auto!important;max-height:none!important;padding:0!important;overflow:visible!important;transform:none!important;transition:none!important;background:transparent!important;border:0!important;box-shadow:none!important}
+  #mainTabs.side-menu-tabs{display:flex!important;flex-direction:row!important;align-items:center!important;gap:7px!important;overflow-x:auto!important;margin:0 0 26px!important;padding:5px 0 18px!important;border-bottom:1px solid var(--line)!important}
+  #mainTabs.side-menu-tabs button{display:inline-flex!important;align-items:center!important;width:auto!important;white-space:nowrap!important;text-align:center!important;padding:11px 15px!important;margin:0!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#9ba7c4!important}
+  #mainTabs.side-menu-tabs button.active{background:#8c78ff20!important;border-color:#8c78ff40!important;color:white!important}
+}
+@media(max-width:700px){
+  #sideMenu.side-menu.open{transform:translateX(0)!important}
+  [dir="rtl"] #sideMenu.side-menu{transform:translateX(105%)}
+  [dir="rtl"] #sideMenu.side-menu.open{transform:translateX(0)!important}
+  #sideMenuBackdrop{display:block}
+  #sideMenuBackdrop.hidden{display:none!important}
+}
