@@ -243,3 +243,24 @@
   #roleChip{order:1!important;flex:0 0 auto!important}
   [dir="rtl"] #sideMenuToggle.hamburger-button{order:-1!important;margin:0 0 0 4px!important}
 }
+
+
+/* Fidelity Point navigation — exact Smart Table mobile drawer layout */
+@media(max-width:700px){
+  #appView .welcome-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  #appView .hamburger-button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:42px;height:42px;padding:10px;border:1px solid #dfe6f4;border-radius:12px;background:#fff;box-shadow:0 5px 16px #243b6814;flex:0 0 42px;position:static!important;inset:auto!important;transform:none!important;order:0!important}
+  #appView .hamburger-button span{display:block;width:19px;height:2px;border-radius:2px;background:#315eea}
+  #appView .welcome-row>div:first-of-type{min-width:0;flex:1}
+  #sideMenu.side-menu{position:fixed!important;z-index:1002!important;inset:0 auto 0 0!important;left:0!important;right:auto!important;width:min(290px,84vw)!important;height:100dvh!important;padding:22px 18px!important;transform:translateX(-105%)!important;transition:transform .24s ease!important;box-shadow:18px 0 45px #101d3b40!important;border:0!important;border-radius:0!important;overflow-y:auto!important;background:linear-gradient(180deg,#17294d 0%,#243b70 58%,#342d70 100%)!important}
+  #sideMenu.side-menu.open{transform:translateX(0)!important}
+  #sideMenu .side-menu-head{display:flex!important;align-items:center;justify-content:space-between;padding:0 0 28px!important;border-bottom:0!important}
+  #sideMenu .side-menu-head button{display:grid!important;place-items:center;margin-left:auto;width:34px;height:34px;border:1px solid #ffffff40;border-radius:9px;background:#ffffff14;color:#fff;font-size:23px;line-height:1}
+  #sideMenu .side-menu-tabs{display:flex!important;flex-direction:column!important;align-items:stretch!important;overflow:visible!important;margin:0!important;padding:0!important;border:0!important;gap:4px!important}
+  #sideMenu .side-menu-tabs button{display:flex!important;width:100%!important;align-items:center!important;margin:4px 0!important;padding:13px 12px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#e1e8fb!important;font-size:13px!important;text-align:start!important}
+  #sideMenu .side-menu-tabs button.active{background:linear-gradient(100deg,#5b83ff,#8a65ec)!important;border-color:transparent!important;color:#fff!important}
+  #sideMenuBackdrop{display:block;position:fixed!important;z-index:1001!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;background:#101a32a8!important;backdrop-filter:blur(2px)!important;pointer-events:auto!important}
+  #sideMenuBackdrop.hidden{display:none!important}
+}
+@media(min-width:701px){
+  #appView .hamburger-button,#sideMenu .side-menu-head button,#sideMenuBackdrop{display:none!important}
+}
