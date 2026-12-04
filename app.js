@@ -247,10 +247,22 @@
     $("cardHolder").textContent=profile.full_name||session.user.email||"Fidelity Member";
     $("cardNumber").textContent=data?.card_number||"FP-••••••••";
     qrToken=localStorage.getItem("fp-qr-token");
-    $("rotateCardBtn").classList.toggle("hidden",!data?.active);
-    $("createCardBtn").classList.toggle("hidden",!!(data?.active&&qrToken));
-    if(data?.active&&qrToken){renderQR(qrToken);$("qrCaption").textContent="Carte active · Présentez ce QR au commerçant.";}
-    else{$("qrCode").innerHTML='<div class="qr-placeholder">▦</div>';$("qrCaption").textContent=data?.active?"Carte déjà créée. Si le QR a été perdu, régénérez-le.":"Créez votre carte personnelle.";}
+    const hasActiveCard=!!data?.active;
+    const hasSavedToken=!!(hasActiveCard&&qrToken);
+    $("rotateCardBtn").classList.toggle("hidden",!hasSavedToken);
+    $("createCardBtn").classList.toggle("hidden",hasSavedToken);
+    $("createCardBtn").dataset.recoverQr=hasActiveCard&&!hasSavedToken?"true":"false";
+    if(hasSavedToken){
+      $("createCardBtn").textContent="Créer ma carte QR";
+      renderQR(qrToken);
+      $("qrCaption").textContent="Carte active · Présentez ce QR au commerçant.";
+    }else{
+      $("qrCode").innerHTML='<div class="qr-placeholder">▦</div>';
+      $("createCardBtn").textContent=hasActiveCard?"Récupérer mon QR":"Créer ma carte QR";
+      $("qrCaption").textContent=hasActiveCard
+        ?"QR introuvable sur cet appareil. Récupérez-en un nouveau : votre numéro de carte sera conservé et l’ancien QR sera invalidé."
+        :"Créez votre carte personnelle.";
+    }
   }
   function renderQR(token){
     $("qrCode").innerHTML="";
@@ -260,7 +272,7 @@
     const {data,error}=await db.functions.invoke("fp-customer-card",{body:{rotate}});
     if(error)throw error;
     if(data.qr_token){
-      qrToken=data.qr_token; localStorage.setItem("fp-qr-token",qrToken);
+      qrToken=data.qr_token; localStorage.setItem("fp-qr-token",qrToken); $("createCardBtn").dataset.recoverQr="false"; $("createCardBtn").textContent="Créer ma carte QR";
       $("cardNumber").textContent=data.card_number||"Fidelity Point"; renderQR(qrToken);
       $("qrCaption").textContent="Carte active · Présentez ce QR au commerçant.";
       $("createCardBtn").classList.add("hidden"); $("rotateCardBtn").classList.remove("hidden"); toast("Votre carte QR est prête.");
@@ -420,7 +432,7 @@
     $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();localStorage.removeItem("fp-qr-token");showAuth();});
     $("mainTabs").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)switchView(b.dataset.view);});
     document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.go)));
-    $("createCardBtn").addEventListener("click",()=>createCard(false).catch(e=>toast(e.message)));
+    $("createCardBtn").addEventListener("click",()=>createCard($("createCardBtn").dataset.recoverQr==="true").catch(e=>toast(e.message)));
     $("rotateCardBtn").addEventListener("click",()=>{if(confirm("L'ancien QR sera invalidé. Continuer ?"))createCard(true).catch(e=>toast(e.message));});
     $("storeSearch").addEventListener("input",renderStores);
     $("merchantStore").addEventListener("change",refreshMerchantBranches);
