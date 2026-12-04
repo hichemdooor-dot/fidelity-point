@@ -217,7 +217,8 @@
   }
   function bind(){
     document.querySelectorAll("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>authTab(b.dataset.authTab)));
-    $("authForm").addEventListener("submit",authSubmit);\n    $("resendConfirmationBtn").addEventListener("click",resendConfirmation);
+    $("authForm").addEventListener("submit",authSubmit);
+    $("resendConfirmationBtn").addEventListener("click",resendConfirmation);
     $("language").addEventListener("change",e=>setLanguage(e.target.value));
     $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();localStorage.removeItem("fp-qr-token");showAuth();});
     $("mainTabs").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)switchView(b.dataset.view);});
