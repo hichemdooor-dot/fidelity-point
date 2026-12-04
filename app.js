@@ -402,7 +402,11 @@
     if(drawer && drawer.parentElement!==document.body)document.body.appendChild(drawer);
     if(backdrop && backdrop.parentElement!==document.body)document.body.appendChild(backdrop);
     // Bind navigation first so the menu works even if an unrelated admin binding fails.
-    $("sideMenuToggle")?.addEventListener("click",openSideMenu);
+    $("sideMenuToggle")?.addEventListener("click",()=>{
+      const menu=$("sideMenu");
+      if(menu?.classList.contains("open"))closeSideMenu();
+      else openSideMenu();
+    });
     $("sideMenuClose")?.addEventListener("click",closeSideMenu);
     $("sideMenuBackdrop")?.addEventListener("click",closeSideMenu);
     document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSideMenu();});
