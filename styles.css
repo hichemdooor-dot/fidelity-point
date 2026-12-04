@@ -89,3 +89,20 @@
 .side-menu-tabs button.active{background:#8c78ff24!important;border-color:#9b7cff66!important;color:white!important}
 .side-menu-tabs button.hidden{display:none!important}
 @media(max-width:600px){.side-menu-toggle{top:76px;left:10px;width:40px;height:40px}.welcome-row{padding-left:48px}.side-menu{width:min(280px,86vw)}}
+
+/* Native details-based hamburger: works without JavaScript click handlers */
+.side-menu-shell{position:fixed;inset:0 auto auto 0;width:0;height:0;z-index:60}
+.side-menu-shell>summary{list-style:none}
+.side-menu-shell>summary::-webkit-details-marker{display:none}
+.side-menu-shell[open]{width:100vw;height:100vh;pointer-events:none}
+.side-menu-shell[open]>.side-menu-toggle{pointer-events:auto}
+.side-menu-shell[open]>.side-menu-backdrop{display:block;pointer-events:auto}
+.side-menu-shell[open]>.side-menu{transform:translateX(0);pointer-events:auto}
+.side-menu-shell>.side-menu-backdrop{display:none}
+.side-menu-shell>.side-menu{pointer-events:none}
+.side-menu-shell[open]>.side-menu{pointer-events:auto}
+.side-menu-shell>.side-menu-toggle{position:fixed;left:12px;top:88px}
+.side-menu-shell[open]>.side-menu-toggle{left:calc(min(280px,86vw) - 54px);top:14px;z-index:63}
+.side-menu-shell[open]>.side-menu-toggle span{display:none}
+.side-menu-shell[open]>.side-menu-toggle:after{content:"×";font-size:28px;line-height:1;color:#fff}
+@media(max-width:600px){.side-menu-shell>.side-menu-toggle{top:76px;left:10px}.side-menu-shell[open]>.side-menu-toggle{left:calc(min(280px,86vw) - 52px);top:14px}}
