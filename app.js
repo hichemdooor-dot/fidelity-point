@@ -396,6 +396,11 @@
     }catch(e){msg("authMessage",e.message,"error");}
   }
   function bind(){
+    // Mount the drawer at document level so it overlays the sticky app header,
+    // matching Smart Table instead of being clipped by the app shell stacking context.
+    const drawer=$("sideMenu"), backdrop=$("sideMenuBackdrop");
+    if(drawer && drawer.parentElement!==document.body)document.body.appendChild(drawer);
+    if(backdrop && backdrop.parentElement!==document.body)document.body.appendChild(backdrop);
     // Bind navigation first so the menu works even if an unrelated admin binding fails.
     $("sideMenuToggle")?.addEventListener("click",openSideMenu);
     $("sideMenuClose")?.addEventListener("click",closeSideMenu);
