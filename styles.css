@@ -106,3 +106,25 @@
 .side-menu-shell[open]>.side-menu-toggle span{display:none}
 .side-menu-shell[open]>.side-menu-toggle:after{content:"×";font-size:28px;line-height:1;color:#fff}
 @media(max-width:600px){.side-menu-shell>.side-menu-toggle{top:76px;left:10px}.side-menu-shell[open]>.side-menu-toggle{left:calc(min(280px,86vw) - 52px);top:14px}}
+
+/* SMART TABLE-style mobile dashboard drawer */
+.hamburger-button,.sidebar-close,.sidebar-backdrop{display:none}
+@media(max-width:700px){
+ .hamburger-button{display:inline-flex;flex-direction:column;justify-content:center;gap:5px;width:42px;height:42px;padding:10px;border:1px solid rgba(181,194,255,.2);border-radius:12px;background:#141d38;box-shadow:0 5px 16px #0003;flex-shrink:0;cursor:pointer}
+ .hamburger-button span{display:block;width:19px;height:2px;border-radius:2px;background:#f6f7ff}
+ .welcome-row{display:flex;align-items:center;gap:12px}
+ .welcome-row>div:first-child{min-width:0}
+ .side-menu{position:fixed;z-index:1002;inset:0 auto 0 0;width:min(290px,84vw);height:100dvh;padding:22px 18px;transform:translateX(-105%);transition:transform .24s ease;box-shadow:18px 0 45px #0006;border:0;border-radius:0;overflow-y:auto;background:linear-gradient(160deg,#151f40,#090f22)}
+ [dir="rtl"] .side-menu{inset:0 0 0 auto;transform:translateX(105%)}
+ .side-menu.sidebar-open{transform:translateX(0)}
+ .side-menu-head{padding:0 0 24px}
+ .side-menu-head button{display:grid;place-items:center;margin-left:auto;width:34px;height:34px;border:1px solid #ffffff40;border-radius:9px;background:#ffffff14;color:#fff;font-size:23px;line-height:1}
+ [dir="rtl"] .side-menu-head button{margin-left:0;margin-right:auto}
+ .side-menu-tabs{display:flex!important;flex-direction:column!important;align-items:stretch!important;overflow:visible!important;border:0!important;margin:18px 0 0!important;padding:0!important;gap:7px!important}
+ .side-menu-tabs button{display:flex!important;width:100%!important;align-items:center!important;margin:4px 0!important;padding:13px 12px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;font-size:13px!important;text-align:start!important}
+ .side-menu-tabs button.active{background:linear-gradient(100deg,#5b83ff,#8a65ec)!important;border-color:transparent!important}
+ .side-menu-backdrop{display:block;position:fixed;z-index:1001;inset:0;width:100%;height:100%;border:0;background:#101a32a8;backdrop-filter:blur(2px)}
+ .side-menu-backdrop.hidden{display:none!important}
+ .side-menu-toggle{position:static}
+}
+@media(min-width:701px){.side-menu-head button{display:none}}
