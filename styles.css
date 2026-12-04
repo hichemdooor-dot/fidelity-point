@@ -67,3 +67,10 @@
 .admin-form button{justify-self:start}
 .admin-row select{max-width:145px;font-size:11px}
 @media(max-width:600px){.admin-stats{grid-template-columns:1fr 1fr}.admin-form{grid-template-columns:1fr}.admin-form textarea{grid-column:auto}.admin-row{align-items:flex-start;flex-direction:column}.admin-actions{width:100%}.admin-actions .btn{flex:1}.admin-row select{max-width:100%;width:100%}}
+
+/* Admin control center: enforce branded controls on mobile browsers and clear cached styles. */
+#adminNav{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:8px!important;overflow:visible!important;padding:7px 0 16px!important;margin:10px 0 18px!important;border-bottom:1px solid var(--line)!important}
+#adminNav>button{appearance:none!important;-webkit-appearance:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:42px!important;white-space:nowrap!important;background:rgba(255,255,255,.055)!important;border:1px solid var(--line)!important;color:#c4cce2!important;border-radius:12px!important;padding:10px 14px!important;font:700 12px/1.2 'DM Sans',sans-serif!important;cursor:pointer!important;box-shadow:none!important}
+#adminNav>button.active{background:linear-gradient(110deg,rgba(121,86,232,.30),rgba(83,119,233,.22))!important;border-color:rgba(155,124,255,.62)!important;color:#fff!important}
+#adminNav>button:focus-visible{outline:2px solid var(--cyan)!important;outline-offset:2px!important}
+@media(max-width:600px){#adminNav{gap:6px!important}#adminNav>button{flex:0 0 auto!important;padding:10px 12px!important;font-size:11px!important}}
