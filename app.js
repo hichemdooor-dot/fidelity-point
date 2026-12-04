@@ -53,7 +53,25 @@
     if(toggle)toggle.setAttribute("aria-expanded","false");
     document.body.style.overflow="";
   }
+  function configureRoleMenu(){
+    const activeMemberships=memberships.filter(m=>m.active);
+    const isPlatformAdmin=profile?.role==="platform_admin";
+    const isStoreManager=activeMemberships.some(m=>["owner","manager"].includes(m.store_role));
+    const isCashier=activeMemberships.some(m=>m.store_role==="cashier");
+    const allowed=isPlatformAdmin?["admin"]:isStoreManager?["merchant","admin"]:isCashier?["merchant"]:["home","wallet","stores","history"];
+    document.querySelectorAll("#mainTabs [data-view]").forEach(button=>{
+      button.classList.toggle("hidden",!allowed.includes(button.dataset.view));
+    });
+    $("adminTab").querySelector("span").textContent=isPlatformAdmin?"Administration":"Gestion du commerce";
+    return allowed[0];
+  }
   function switchView(view){
+    const activeMemberships=memberships.filter(m=>m.active);
+    const isPlatformAdmin=profile?.role==="platform_admin";
+    const isStoreManager=activeMemberships.some(m=>["owner","manager"].includes(m.store_role));
+    const isCashier=activeMemberships.some(m=>m.store_role==="cashier");
+    const allowed=isPlatformAdmin?["admin"]:isStoreManager?["merchant","admin"]:isCashier?["merchant"]:["home","wallet","stores","history"];
+    if(!allowed.includes(view))view=allowed[0];
     document.querySelectorAll(".view-panel").forEach(p=>p.classList.add("hidden"));
     $("view-"+view)?.classList.remove("hidden");
     document.querySelectorAll("#mainTabs [data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
@@ -94,11 +112,11 @@
       $("welcomeTitle").textContent=(profile.full_name||session.user.email||"Bonjour").split(" ")[0];
       $("welcomeSub").textContent=session.user.email||"";
       $("roleChip").textContent=profile.role||"CUSTOMER"; $("adminUserId").textContent=profile.user_id;
-      await loadMemberships(); const isStoreAdmin=memberships.some(m=>m.active&&["owner","manager"].includes(m.store_role)); $("adminTab").classList.toggle("hidden",profile.role!=="platform_admin"&&!isStoreAdmin); $("adminTab").querySelector("span").textContent=profile.role==="platform_admin"?"Administration":"Store management";
+      await loadMemberships();
+      const defaultView=configureRoleMenu();
       await loadStores();
-      $("merchantTab").classList.toggle("hidden",memberships.length===0);
       await Promise.all([loadBalances(),loadLedger(),loadNotifications()]);
-      switchView("home");
+      switchView(defaultView);
     }catch(e){toast(e.message||"Erreur de chargement");}
   }
   async function loadMemberships(){
