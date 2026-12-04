@@ -145,3 +145,11 @@
   #sideMenuBackdrop{display:block}
   #sideMenuBackdrop.hidden{display:none!important}
 }
+
+
+/* Ensure the mobile menu trigger stays visible and above dashboard content. */
+@media(max-width:700px){
+  #sideMenuToggle.hamburger-button{display:inline-flex!important;position:relative!important;z-index:1003!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+  #sideMenuBackdrop{z-index:1001!important}
+  #sideMenu.side-menu{z-index:1002!important}
+}
