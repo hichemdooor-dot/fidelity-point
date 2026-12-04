@@ -151,6 +151,7 @@
     toast("Store status updated."); await loadAdminStores(); await loadAdminStats();
   }
   async function loadAdminUsers(){
+    await loadAdminStores();
     const rows=await adminQuery("fp_profiles","user_id,role,full_name,phone,preferred_language,approval_status,created_at"); const storeOpts='<option value="">No store assignment</option>'+adminStores.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join(""); $("adminNewStore").innerHTML=storeOpts; $("adminNewStoreRole").innerHTML=profile.role==="platform_admin"?'<option value="owner">Store owner</option><option value="manager">Store manager</option><option value="cashier">Cashier / Staff</option>':'<option value="cashier">Cashier / Staff</option>';
     $("adminUsersList").innerHTML=rows.length?rows.map(u=>'<div class="admin-row"><div><b>'+esc(u.full_name||"Unnamed customer")+'</b><div class="activity-meta">'+esc(u.phone||"No phone")+' · '+esc(u.role)+' · '+esc(u.approval_status||"approved")+' · '+new Date(u.created_at).toLocaleDateString()+'</div><div class="admin-id">'+esc(u.user_id)+'</div></div></div>').join(""):'<div class="empty-state">No profiles.</div>';
   }
