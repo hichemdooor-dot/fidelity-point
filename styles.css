@@ -326,3 +326,8 @@
 
 /* Role-based navigation: hidden items must stay hidden in the mobile drawer. */
 #sideMenu .side-menu-tabs button.hidden{display:none!important}
+
+/* Keep the menu trigger above the newly opened backdrop until the click completes. */
+body.fp-menu-open #sideMenuToggle{position:fixed!important;top:14px!important;left:min(calc(84vw - 54px),236px)!important;z-index:10030!important;display:flex!important;pointer-events:auto!important}
+body.fp-menu-open #sideMenuToggle span{display:none!important}
+body.fp-menu-open #sideMenuToggle:after{content:"×";font-size:28px;line-height:1;color:#fff}
