@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111a35">
+  <meta name="description" content="Fidelity Point — votre portefeuille de fidélité multi-enseignes.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Fidelity Point</title>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="#" id="brandHome"><span class="brand-mark">F</span><span>Fidelity <b>Point</b></span></a>
+    <div class="top-actions">
+      <select id="language" aria-label="Language"><option value="fr">FR</option><option value="ar">AR</option><option value="en">EN</option></select>
+      <button id="installBtn" class="icon-btn hidden" title="Install app">↓</button>
+      <button id="notifyBtn" class="icon-btn hidden" title="Notifications">♧<i id="notifyDot"></i></button>
+      <button id="logoutBtn" class="btn btn-ghost hidden" data-i18n="logout">Déconnexion</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="authView" class="auth-layout">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span><span data-i18n="eyebrow">UN SEUL COMPTE. PLUS DE RÉCOMPENSES.</span></div>
+        <h1 data-i18n="heroTitle">Chaque achat<br><span>vous rapproche</span><br>de vos récompenses.</h1>
+        <p data-i18n="heroText">Votre carte de fidélité digitale pour découvrir les commerces partenaires, gagner des points et profiter d'avantages exclusifs.</p>
+        <div class="hero-pills"><span>✦ <span data-i18n="secure">Sécurisé</span></span><span>▦ QR Code</span><span>◈ DZD</span></div>
+      </div>
+      <div class="auth-card glass">
+        <div class="auth-tabs"><button class="active" data-auth-tab="login" data-i18n="login">Connexion</button><button data-auth-tab="signup" data-i18n="signup">Créer un compte</button></div>
+        <form id="authForm">
+          <div id="nameField" class="field hidden"><label data-i18n="fullName">Nom complet</label><input id="fullName" autocomplete="name" placeholder="Votre nom"></div>
+          <div class="field"><label data-i18n="email">Adresse e-mail</label><input id="email" type="email" required autocomplete="email" placeholder="nom@exemple.com"></div>
+          <div class="field"><label data-i18n="password">Mot de passe</label><input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••"></div>
+          <button id="authSubmit" class="btn btn-primary btn-wide" type="submit" data-i18n="login">Connexion</button>
+        </form>
+        <div id="authMessage" class="message" role="status"></div>
+        <div class="auth-foot"><span class="tiny-lock">▣</span><span data-i18n="privacy">Vos informations restent protégées.</span></div>
+      </div>
+    </section>
+
+    <section id="appView" class="hidden">
+      <div class="welcome-row">
+        <div><div class="eyebrow" data-i18n="workspace">ESPACE FIDELITY POINT</div><h1 id="welcomeTitle">Bonjour</h1><p id="welcomeSub" class="muted">Votre fidélité, vos avantages.</p></div>
+        <div class="role-chip" id="roleChip">CUSTOMER</div>
+      </div>
+      <nav class="tabs" id="mainTabs">
+        <button class="active" data-view="home">⌂ <span data-i18n="overview">Vue générale</span></button>
+        <button data-view="wallet">▦ <span data-i18n="myCard">Ma carte</span></button>
+        <button data-view="stores">⌖ <span data-i18n="stores">Commerces</span></button>
+        <button data-view="history">↗ <span data-i18n="history">Historique</span></button>
+        <button data-view="merchant" id="merchantTab" class="hidden">▣ <span data-i18n="merchant">Espace commerçant</span></button>
+        <button data-view="admin" id="adminTab" class="hidden">⚙ <span data-i18n="admin">Administration</span></button>
+      </nav>
+
+      <section id="view-home" class="view-panel">
+        <div class="stats-grid">
+          <article class="stat-card stat-main"><div class="stat-label" data-i18n="totalPoints">MES POINTS</div><div class="stat-value" id="totalPoints">0 <small>pts</small></div><div class="stat-note" data-i18n="pointsAcross">Total de vos soldes fidélité</div><div class="stat-orb"></div></article>
+          <article class="stat-card"><div class="stat-label" data-i18n="partnerStores">COMMERCES PARTENAIRES</div><div class="stat-value" id="storeCount">0</div><div class="stat-note" data-i18n="discoverStores">Découvrez les partenaires</div></article>
+          <article class="stat-card"><div class="stat-label" data-i18n="transactions">TRANSACTIONS</div><div class="stat-value" id="transactionCount">0</div><div class="stat-note" data-i18n="activity">Votre activité fidélité</div></article>
+        </div>
+        <div class="section-head"><div><div class="eyebrow" data-i18n="yourWallet">VOTRE PORTEFEUILLE</div><h2 data-i18n="balancesByStore">Soldes par commerce</h2></div><button class="text-btn" data-go="stores" data-i18n="seeAll">Tout voir →</button></div>
+        <div id="balanceCards" class="cards-grid"><div class="empty-state">Connectez-vous pour charger votre portefeuille.</div></div>
+        <div class="section-head"><div><div class="eyebrow" data-i18n="latest">RÉCENT</div><h2 data-i18n="latestActivity">Dernière activité</h2></div><button class="text-btn" data-go="history" data-i18n="seeHistory">Historique →</button></div>
+        <div id="recentActivity" class="list-card"></div>
+      </section>
+
+      <section id="view-wallet" class="view-panel hidden">
+        <div class="section-head"><div><div class="eyebrow" data-i18n="digitalCard">CARTE DIGITALE</div><h2 data-i18n="scanAtStore">Présentez ce QR en caisse</h2></div></div>
+        <div class="wallet-layout">
+          <article class="loyalty-card">
+            <div class="loyalty-top"><span>FIDELITY POINT</span><span class="card-chip">✦ MEMBER</span></div>
+            <div class="card-number" id="cardNumber">FP-••••••••</div>
+            <div class="card-bottom"><div><small data-i18n="member">MEMBRE</small><b id="cardHolder">Fidelity Member</b></div><div class="card-symbol">F.</div></div>
+          </article>
+          <article class="qr-panel glass"><div id="qrCode" class="qr-box"><div class="qr-placeholder">▦</div></div><div class="qr-caption" id="qrCaption" data-i18n="qrLoading">Votre QR personnel apparaîtra ici.</div><button id="createCardBtn" class="btn btn-primary btn-wide" data-i18n="createCard">Créer ma carte QR</button><button id="rotateCardBtn" class="text-btn hidden" data-i18n="rotateCard">Régénérer mon QR</button></article>
+        </div>
+        <p class="notice">Ne partagez pas votre QR personnel. En cas de perte, régénérez-le pour invalider l'ancien.</p>
+      </section>
+
+      <section id="view-stores" class="view-panel hidden">
+        <div class="section-head"><div><div class="eyebrow" data-i18n="network">LE RÉSEAU</div><h2 data-i18n="partnerDirectory">Commerces partenaires</h2></div><input id="storeSearch" class="search-input" placeholder="Rechercher un commerce…"></div>
+        <div id="storesGrid" class="cards-grid"></div>
+      </section>
+
+      <section id="view-history" class="view-panel hidden">
+        <div class="section-head"><div><div class="eyebrow" data-i18n="yourActivity">VOTRE ACTIVITÉ</div><h2 data-i18n="transactionHistory">Historique des transactions</h2></div></div>
+        <div id="historyList" class="list-card"></div>
+      </section>
+
+      <section id="view-merchant" class="view-panel hidden">
+        <div class="section-head"><div><div class="eyebrow" data-i18n="merchantWorkspace">MERCHANT WORKSPACE</div><h2 data-i18n="storeOperations">Opérations du commerce</h2></div><select id="merchantStore" class="select-control"><option value="">Choisir un commerce</option></select></div>
+        <div class="merchant-grid">
+          <article class="glass scanner-card"><div class="section-head"><div><div class="eyebrow">POINT OF SALE</div><h3 data-i18n="scanCustomer">Scanner un client</h3></div><span class="live-dot">LIVE</span></div><div id="reader" class="reader-box"></div><button id="startScan" class="btn btn-primary btn-wide" data-i18n="startCamera">Activer la caméra</button><div id="scanStatus" class="message"></div></article>
+          <article class="glass scanner-card"><div class="eyebrow" data-i18n="transaction">TRANSACTION</div><h3 id="customerScanned" data-i18n="waitingForScan">En attente du QR client</h3><div class="field"><label data-i18n="purchaseAmount">Montant de l'achat (DZD)</label><input id="purchaseAmount" type="number" min="1" step="0.01" placeholder="2500"></div><button id="earnPointsBtn" class="btn btn-primary btn-wide" disabled data-i18n="awardPoints">Attribuer les points</button><div class="divider"></div><div class="field"><label data-i18n="rewardId">ID du cadeau (pour échange)</label><input id="rewardId" placeholder="UUID du reward"></div><button id="redeemBtn" class="btn btn-secondary btn-wide" disabled data-i18n="redeemReward">Échanger le cadeau</button><div id="posMessage" class="message"></div></article>
+        </div>
+        <p class="notice">Les points sont calculés côté serveur. Le navigateur ne peut jamais modifier directement le solde.</p>
+      </section>
+
+      <section id="view-admin" class="view-panel hidden">
+        <div class="section-head"><div><div class="eyebrow">PLATFORM CONTROL</div><h2 data-i18n="platformAdmin">Administration Fidelity Point</h2></div></div>
+        <div class="notice">L'accès administrateur est réservé au rôle platform_admin. Les opérations sensibles doivent être exécutées par des fonctions serveur avec vérification du rôle.</div>
+        <div class="stats-grid"><article class="stat-card"><div class="stat-label">PROFILE ID</div><div class="admin-id" id="adminUserId">—</div></article><article class="stat-card"><div class="stat-label">ACCESS LEVEL</div><div class="stat-value small-value">PLATFORM ADMIN</div></article></div>
+        <div class="list-card"><h3 data-i18n="adminNext">Modules d'administration à connecter</h3><p class="muted">Approbation des commerces · gestion des utilisateurs · surveillance des transactions · campagnes globales · statistiques réseau.</p></div>
+      </section>
+    </section>
+    <footer class="footer"><span>© 2026 Fidelity Point</span><span>Algeria · DZD</span><span>FR · AR · EN</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="notificationDrawer" class="drawer hidden"><div class="drawer-head"><h3 data-i18n="notifications">Notifications</h3><button id="closeDrawer" class="icon-btn">×</button></div><div id="notificationList"></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
