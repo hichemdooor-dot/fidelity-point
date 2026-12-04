@@ -264,3 +264,21 @@
 @media(min-width:701px){
   #appView .hamburger-button,#sideMenu .side-menu-head button,#sideMenuBackdrop{display:none!important}
 }
+
+
+/* Match Smart Table stacking: the hamburger stays in the header layer,
+   while the open drawer and backdrop cover the page controls. */
+@media(max-width:700px){
+  #appView .welcome-row{position:relative!important;z-index:auto!important}
+  #sideMenuToggle.hamburger-button{
+    position:static!important;
+    left:auto!important;right:auto!important;top:auto!important;
+    transform:none!important;
+    z-index:auto!important;
+    align-self:center!important;
+    margin:0!important;
+  }
+  #sideMenuToggle[aria-expanded="true"]{visibility:hidden!important;pointer-events:none!important}
+  #sideMenuBackdrop{z-index:10010!important}
+  #sideMenu.side-menu{z-index:10020!important}
+}
