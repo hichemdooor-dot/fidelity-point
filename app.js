@@ -122,12 +122,25 @@
   }
   async function loadAdminStats(){
     if(profile.role!=="platform_admin"){const mine=memberships.filter(m=>m.active&&["owner","manager"].includes(m.store_role)).map(m=>m.store_id); $("admCustomers").textContent="—"; $("admStores").textContent=String(mine.length); $("admStoreSub").textContent="Your managed stores"; $("admTransactions").textContent="—"; $("admIssued").textContent="—"; $("admRedeemed").textContent="—"; $("admRequests").textContent="—"; $("adminEmail").textContent=session.user.email||""; $("adminUserId").textContent=profile.user_id; return;}
-    const {data,error}=await db.rpc("fp_admin_dashboard_stats"); if(error)throw error;
-    $("admCustomers").textContent=number(data.customers); $("admStores").textContent=number(data.stores_total);
-    $("admStoreSub").textContent=number(data.stores_active)+" active · "+number(data.stores_pending)+" pending";
-    $("admTransactions").textContent=number(data.transactions); $("admIssued").textContent=number(data.points_issued);
-    $("admRedeemed").textContent=number(data.points_redeemed); $("admRequests").textContent=number(data.pending_access_requests);
     $("adminEmail").textContent=session.user.email||""; $("adminUserId").textContent=profile.user_id;
+    const {data,error}=await db.rpc("fp_admin_dashboard_stats");
+    if(!error && data && typeof data==="object"){
+      $("admCustomers").textContent=number(data.customers); $("admStores").textContent=number(data.stores_total);
+      $("admStoreSub").textContent=number(data.stores_active)+" active · "+number(data.stores_pending)+" pending";
+      $("admTransactions").textContent=number(data.transactions); $("admIssued").textContent=number(data.points_issued);
+      $("admRedeemed").textContent=number(data.points_redeemed); $("admRequests").textContent=number(data.pending_access_requests);
+      return;
+    }
+    // Keep the overview useful if the dashboard RPC is temporarily unavailable.
+    const count=async(table,filters=[])=>{let q=db.from(table).select("*",{count:"exact",head:true}); for(const [col,op,val] of filters)q=q[op](col,val); const r=await q;if(r.error)throw r.error;return r.count||0;};
+    const [customers,stores,active,pending,transactions,requests]=await Promise.all([
+      count("fp_profiles",[["role","eq","customer"]]),count("fp_stores"),count("fp_stores",[["status","eq","active"]]),count("fp_stores",[["status","eq","pending"]]),count("fp_point_ledger"),count("fp_access_requests",[["status","eq","pending"]])
+    ]);
+    $("admCustomers").textContent=number(customers); $("admStores").textContent=number(stores);
+    $("admStoreSub").textContent=number(active)+" active · "+number(pending)+" pending";
+    $("admTransactions").textContent=number(transactions); $("admRequests").textContent=number(requests);
+    $("admIssued").textContent="—"; $("admRedeemed").textContent="—";
+    if(error)msg("adminMessage","Some dashboard totals are temporarily unavailable; counts are shown from the database.","error");
   }
   async function loadAdminRequests(){
     const rows=await adminQuery("fp_access_requests","id,full_name,email,phone,requested_role,message,status,store_id,created_at");
