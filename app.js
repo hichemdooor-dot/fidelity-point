@@ -60,8 +60,9 @@
       $("roleChip").textContent=profile.role||"CUSTOMER"; $("adminUserId").textContent=profile.user_id;
       $("adminTab").classList.toggle("hidden",profile.role!=="platform_admin");
       await loadMemberships();
+      await loadStores();
       $("merchantTab").classList.toggle("hidden",memberships.length===0);
-      await Promise.all([loadStores(),loadBalances(),loadLedger(),loadNotifications()]);
+      await Promise.all([loadBalances(),loadLedger(),loadNotifications()]);
       switchView("home");
     }catch(e){toast(e.message||"Erreur de chargement");}
   }
@@ -136,6 +137,20 @@
     const mine=stores.filter(s=>memberships.some(m=>m.store_id===s.id));
     $("merchantStore").innerHTML='<option value="">Choisir un commerce</option>'+mine.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("");
     if(mine.length===1)$("merchantStore").value=mine[0].id;
+    refreshMerchantBranches();
+  }
+  async function refreshMerchantBranches(){
+    const picker=$("merchantBranch"), storeId=$("merchantStore").value;
+    const assigned=memberships.filter(m=>m.store_id===storeId);
+    if(!picker)return;
+    if(assigned.some(m=>!m.branch_id)){picker.innerHTML="";picker.classList.add("hidden");return;}
+    const ids=[...new Set(assigned.map(m=>m.branch_id).filter(Boolean))];
+    if(!ids.length){picker.innerHTML="";picker.classList.add("hidden");return;}
+    const {data}=await db.from("fp_store_branches").select("id,name").in("id",ids).eq("active",true).order("name");
+    const branches=data&&data.length?data:ids.map(id=>({id,name:"Agence "+id.slice(0,6)}));
+    picker.innerHTML=branches.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("");
+    picker.classList.toggle("hidden",branches.length<=1);
+    if(branches.length===1)picker.value=branches[0].id;
   }
   function parseScanned(decoded){
     let token=decoded.trim();
@@ -157,7 +172,7 @@
     const storeId=$("merchantStore").value;
     if(!storeId)throw new Error("Choisissez un commerce.");
     if(!scannedToken)throw new Error("Scannez d'abord le QR du client.");
-    const body={action,store_id:storeId,qr_token:scannedToken,idempotency_key:crypto.randomUUID()};
+    const body={action,store_id:storeId,branch_id:$("merchantBranch")?.value||null,qr_token:scannedToken,idempotency_key:crypto.randomUUID()};
     if(action==="earn"){body.amount_dzd=Number($("purchaseAmount").value);if(!body.amount_dzd||body.amount_dzd<=0)throw new Error("Saisissez un montant valide.");}
     else{body.reward_id=$("rewardId").value.trim();if(!body.reward_id)throw new Error("Saisissez l'ID du cadeau.");}
     const {data,error}=await db.functions.invoke("fp-pos",{body});
@@ -195,6 +210,7 @@
     $("createCardBtn").addEventListener("click",()=>createCard(false).catch(e=>toast(e.message)));
     $("rotateCardBtn").addEventListener("click",()=>{if(confirm("L'ancien QR sera invalidé. Continuer ?"))createCard(true).catch(e=>toast(e.message));});
     $("storeSearch").addEventListener("input",renderStores);
+    $("merchantStore").addEventListener("change",refreshMerchantBranches);
     $("startScan").addEventListener("click",startScanner);
     $("earnPointsBtn").addEventListener("click",()=>posAction("earn").catch(e=>msg("posMessage",e.message,"error")));
     $("redeemBtn").addEventListener("click",()=>posAction("redeem").catch(e=>msg("posMessage",e.message,"error")));
