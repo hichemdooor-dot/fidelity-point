@@ -53,25 +53,35 @@
     if(toggle)toggle.setAttribute("aria-expanded","false");
     document.body.style.overflow="";
   }
-  function configureRoleMenu(){
+  function roleAccess(){
     const activeMemberships=memberships.filter(m=>m.active);
-    const isPlatformAdmin=profile?.role==="platform_admin";
-    const isStoreManager=activeMemberships.some(m=>["owner","manager"].includes(m.store_role));
-    const isCashier=activeMemberships.some(m=>m.store_role==="cashier");
-    const allowed=isPlatformAdmin?["admin"]:isStoreManager?["merchant","admin"]:isCashier?["merchant"]:["home","wallet","stores","history"];
+    const platformAdmin=profile?.role==="platform_admin";
+    const storeManager=activeMemberships.some(m=>["owner","manager"].includes(m.store_role));
+    const cashier=activeMemberships.some(m=>m.store_role==="cashier");
+    return {
+      platformAdmin,storeManager,cashier,
+      views:platformAdmin?["admin"]:storeManager?["merchant","admin"]:cashier?["merchant"]:["home","wallet","stores","history"],
+      adminViews:platformAdmin?["overview","requests","stores","users","transactions","rewards","campaigns"]:storeManager?["overview","requests","users","transactions","rewards","campaigns"]:[]
+    };
+  }
+  function configureRoleMenu(){
+    const access=roleAccess();
     document.querySelectorAll("#mainTabs [data-view]").forEach(button=>{
-      button.classList.toggle("hidden",!allowed.includes(button.dataset.view));
+      button.classList.toggle("hidden",!access.views.includes(button.dataset.view));
     });
-    $("adminTab").querySelector("span").textContent=isPlatformAdmin?"Administration":"Gestion du commerce";
-    return allowed[0];
+    $("adminTab").querySelector("span").textContent=access.platformAdmin?"Administration":"Gestion du commerce";
+    document.querySelectorAll("#adminNav [data-admin-view]").forEach(button=>{
+      button.classList.toggle("hidden",!access.adminViews.includes(button.dataset.adminView));
+    });
+    const notice=document.querySelector("#view-admin .notice");
+    if(notice)notice.textContent=access.platformAdmin
+      ?"Control center sécurisé · Gestion complète de la plateforme."
+      :"Espace de gestion limité à vos commerces et aux autorisations de votre rôle.";
+    return access.views[0];
   }
   function switchView(view){
-    const activeMemberships=memberships.filter(m=>m.active);
-    const isPlatformAdmin=profile?.role==="platform_admin";
-    const isStoreManager=activeMemberships.some(m=>["owner","manager"].includes(m.store_role));
-    const isCashier=activeMemberships.some(m=>m.store_role==="cashier");
-    const allowed=isPlatformAdmin?["admin"]:isStoreManager?["merchant","admin"]:isCashier?["merchant"]:["home","wallet","stores","history"];
-    if(!allowed.includes(view))view=allowed[0];
+    const access=roleAccess();
+    if(!access.views.includes(view))view=access.views[0];
     document.querySelectorAll(".view-panel").forEach(p=>p.classList.add("hidden"));
     $("view-"+view)?.classList.remove("hidden");
     document.querySelectorAll("#mainTabs [data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
@@ -158,6 +168,8 @@
 
   let adminStores=[];
   function adminPanel(view){
+    const allowed=roleAccess().adminViews;
+    if(!allowed.includes(view))view=allowed[0]||"overview";
     document.querySelectorAll(".admin-panel").forEach(p=>p.classList.add("hidden"));
     $("admin-"+view)?.classList.remove("hidden");
     document.querySelectorAll("[data-admin-view]").forEach(b=>b.classList.toggle("active",b.dataset.adminView===view));
