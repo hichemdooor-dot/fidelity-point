@@ -41,7 +41,11 @@
       db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       const {data}=await db.auth.getSession(); session=data.session;
       if(session)await enterApp();
-      db.auth.onAuthStateChange((_event,s)=>{session=s;if(s)setTimeout(enterApp,0);else showAuth();});
+      db.auth.onAuthStateChange((event,s)=>{
+        session=s;
+        if(event==="PASSWORD_RECOVERY"){showPasswordRecovery();return;}
+        if(s)setTimeout(enterApp,0);else showAuth();
+      });
     }catch(e){msg("authMessage",e.message,"error");}
   }
   function showAuth(){
@@ -184,6 +188,46 @@
     $("earnPointsBtn").disabled=true; $("redeemBtn").disabled=true;
     await loadBalances(); await loadLedger();
   }
+  function showPasswordRecovery(){
+    $("authView").classList.remove("hidden"); $("appView").classList.add("hidden");
+    $("authForm").classList.add("hidden");
+    $("passwordRecoveryForm").classList.remove("hidden");
+    $("forgotPasswordBtn")?.classList.add("hidden");
+    $("resendConfirmationBtn")?.classList.add("hidden");
+    msg("authMessage","Choisissez un nouveau mot de passe pour votre compte.","success");
+  }
+  function showNormalAuth(){
+    $("passwordRecoveryForm").classList.add("hidden");
+    $("authForm").classList.remove("hidden");
+    $("forgotPasswordBtn")?.classList.remove("hidden");
+    $("resendConfirmationBtn")?.classList.remove("hidden");
+    authTab("login");
+  }
+  async function requestPasswordReset(){
+    msg("authMessage","");
+    try{
+      if(!db)await init();
+      const email=$("email").value.trim();
+      if(!email)throw new Error("Saisissez votre adresse e-mail d'abord.");
+      const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:"https://hichemdooor-dot.github.io/fidelity-point/"});
+      if(error)throw error;
+      msg("authMessage","Lien de réinitialisation envoyé. Vérifiez votre boîte de réception et vos spams.","success");
+    }catch(e){msg("authMessage",e.message||"Impossible d'envoyer le lien de réinitialisation.","error");}
+  }
+  async function saveNewPassword(e){
+    e.preventDefault(); msg("authMessage","");
+    const password=$("newPassword").value, confirmPassword=$("confirmPassword").value;
+    if(password.length<8){msg("authMessage","Le mot de passe doit contenir au moins 8 caractères.","error");return;}
+    if(password!==confirmPassword){msg("authMessage","Les deux mots de passe ne correspondent pas.","error");return;}
+    try{
+      const {error}=await db.auth.updateUser({password});
+      if(error)throw error;
+      msg("authMessage","Mot de passe mis à jour. Vous pouvez maintenant vous connecter.","success");
+      await db.auth.signOut();
+      $("passwordRecoveryForm").reset();
+      showNormalAuth();
+    }catch(err){msg("authMessage",err.message||"Impossible de modifier le mot de passe.","error");}
+  }
   async function resendConfirmation(){
     msg("authMessage","");
     try{
@@ -218,6 +262,8 @@
   function bind(){
     document.querySelectorAll("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>authTab(b.dataset.authTab)));
     $("authForm").addEventListener("submit",authSubmit);
+    $("forgotPasswordBtn").addEventListener("click",requestPasswordReset);
+    $("passwordRecoveryForm").addEventListener("submit",saveNewPassword);
     $("resendConfirmationBtn").addEventListener("click",resendConfirmation);
     $("language").addEventListener("change",e=>setLanguage(e.target.value));
     $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();localStorage.removeItem("fp-qr-token");showAuth();});
