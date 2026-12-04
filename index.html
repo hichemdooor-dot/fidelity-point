@@ -57,9 +57,10 @@
         <div><div class="eyebrow" data-i18n="workspace">ESPACE FIDELITY POINT</div><h1 id="welcomeTitle">Bonjour</h1><p id="welcomeSub" class="muted">Votre fidélité, vos avantages.</p></div>
         <div class="role-chip" id="roleChip">CUSTOMER</div>
       </div>
-      <button id="sideMenuToggle" class="side-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sideMenu"><span></span><span></span><span></span></button>
-      <div id="sideMenuBackdrop" class="side-menu-backdrop hidden"></div>
-      <aside id="sideMenu" class="side-menu" aria-label="Main navigation">
+      <details id="sideMenuDetails" class="side-menu-shell">
+        <summary id="sideMenuToggle" class="side-menu-toggle" aria-label="Open navigation menu"><span></span><span></span><span></span></summary>
+        <div id="sideMenuBackdrop" class="side-menu-backdrop"></div>
+    <aside id="sideMenu" class="side-menu" aria-label="Main navigation">
         <div class="side-menu-head"><b>Fidelity Point</b><button id="sideMenuClose" type="button" aria-label="Close menu">×</button></div>
               <nav class="tabs side-menu-tabs" id="mainTabs">
         <button class="active" data-view="home">⌂ <span data-i18n="overview">Vue générale</span></button>
@@ -69,7 +70,8 @@
         <button data-view="merchant" id="merchantTab" class="hidden">▣ <span data-i18n="merchant">Espace commerçant</span></button>
         <button data-view="admin" id="adminTab" class="hidden">⚙ <span data-i18n="admin">Administration</span></button>
       </nav>
-      </aside>
+    </aside>
+      </details>
 
       <section id="view-home" class="view-panel">
         <div class="stats-grid">
