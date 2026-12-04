@@ -74,3 +74,18 @@
 #adminNav>button.active{background:linear-gradient(110deg,rgba(121,86,232,.30),rgba(83,119,233,.22))!important;border-color:rgba(155,124,255,.62)!important;color:#fff!important}
 #adminNav>button:focus-visible{outline:2px solid var(--cyan)!important;outline-offset:2px!important}
 @media(max-width:600px){#adminNav{gap:6px!important}#adminNav>button{flex:0 0 auto!important;padding:10px 12px!important;font-size:11px!important}}
+
+/* Slide-out side navigation */
+.side-menu-toggle{position:fixed;left:12px;top:88px;z-index:35;width:44px;height:44px;border:1px solid var(--line);border-radius:13px;background:rgba(17,26,53,.94);backdrop-filter:blur(14px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;box-shadow:var(--shadow)}
+.side-menu-toggle span{display:block;width:18px;height:2px;border-radius:2px;background:#f6f7ff}
+.side-menu-backdrop{position:fixed;inset:0;z-index:45;background:rgba(2,6,18,.62);backdrop-filter:blur(3px)}
+.side-menu{position:fixed;z-index:46;left:0;top:0;bottom:0;width:min(290px,84vw);padding:22px 17px;background:linear-gradient(160deg,#151f40,#090f22);border-right:1px solid var(--line);box-shadow:20px 0 60px #0007;transform:translateX(-105%);transition:transform .25s ease;overflow-y:auto}
+.side-menu.open{transform:translateX(0)}
+.side-menu-head{display:flex;align-items:center;justify-content:space-between;padding:8px 3px 20px;border-bottom:1px solid var(--line);font:800 17px Manrope,sans-serif}
+.side-menu-head b{background:linear-gradient(90deg,#a78bfa,#43d9e8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.side-menu-head button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#ffffff0b;color:white;font-size:24px;cursor:pointer}
+.side-menu-tabs{display:flex!important;flex-direction:column!important;align-items:stretch!important;overflow:visible!important;border:0!important;margin:18px 0 0!important;padding:0!important;gap:7px!important}
+.side-menu-tabs button{display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;text-align:left!important;padding:14px 13px!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#aeb9d5!important;font-size:13px!important}
+.side-menu-tabs button.active{background:#8c78ff24!important;border-color:#9b7cff66!important;color:white!important}
+.side-menu-tabs button.hidden{display:none!important}
+@media(max-width:600px){.side-menu-toggle{top:76px;left:10px;width:40px;height:40px}.welcome-row{padding-left:48px}.side-menu{width:min(280px,86vw)}}
