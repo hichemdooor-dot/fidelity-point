@@ -4,3 +4,24 @@
 [dir=rtl] body{text-align:right}[dir=rtl] .section-head,[dir=rtl] .welcome-row{flex-direction:row-reverse}[dir=rtl] .tabs{direction:rtl}
 @media(max-width:850px){.auth-layout{gap:30px}.hero-copy h1{font-size:53px}.cards-grid{grid-template-columns:repeat(2,1fr)}.stats-grid{grid-template-columns:1fr 1fr}.stat-main{grid-column:1/-1}.wallet-layout{grid-template-columns:1fr}.loyalty-card{min-height:230px}}
 @media(max-width:600px){.topbar{height:64px;padding:0 15px}.shell{padding:27px 15px 22px}.auth-layout{display:flex;flex-direction:column;align-items:stretch;gap:26px;min-height:unset}.hero-copy h1{font-size:43px;letter-spacing:-2.2px}.hero-copy p{font-size:14px}.auth-card{padding:21px}.welcome-row h1{font-size:27px}.role-chip{font-size:8px;padding:8px}.tabs{margin-left:-15px;margin-right:-15px;padding-left:15px;padding-right:15px}.tabs button{padding:10px 12px}.stats-grid{gap:9px}.stat-card{padding:16px}.stat-value{font-size:30px}.cards-grid{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column}.search-input{max-width:100%}.merchant-grid{grid-template-columns:1fr}.wallet-layout{gap:14px}.loyalty-card{min-height:220px;padding:20px}.card-number{font-size:19px}.footer{font-size:9px;gap:8px}.footer span:last-child{display:none}.top-actions{gap:6px}.btn-ghost{font-size:11px;padding:9px 10px}}
+
+/* Keep typed and browser-autofilled form text readable on the dark theme */
+.field input,
+.field input:focus,
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus,
+.field input:-webkit-autofill:active {
+  color: #f6f7ff !important;
+  -webkit-text-fill-color: #f6f7ff !important;
+  caret-color: #f6f7ff;
+  color-scheme: dark;
+}
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus,
+.field input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #080e20 inset !important;
+  box-shadow: 0 0 0 1000px #080e20 inset !important;
+  transition: background-color 999999s ease-out 0s;
+}
