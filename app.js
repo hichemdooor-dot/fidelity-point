@@ -63,7 +63,7 @@
     return {
       platformAdmin,storeManager,cashier,
       views:platformAdmin?["admin"]:storeManager?["merchant","admin"]:cashier?["merchant"]:["home","wallet","stores","history"],
-      adminViews:platformAdmin?["overview","requests","stores","users","transactions","rewards","campaigns"]:storeManager?["overview","requests","users","transactions","rewards","campaigns"]:[]
+      adminViews:platformAdmin?["overview","requests","stores","users","transactions","rewards","earningRules","campaigns"]:storeManager?["overview","requests","users","transactions","rewards","earningRules","campaigns"]:[]
     };
   }
   function configureRoleMenu(){
@@ -175,7 +175,7 @@
     document.querySelectorAll(".admin-panel").forEach(p=>p.classList.add("hidden"));
     $("admin-"+view)?.classList.remove("hidden");
     document.querySelectorAll("[data-admin-view]").forEach(b=>b.classList.toggle("active",b.dataset.adminView===view));
-    const loaders={overview:loadAdminStats,requests:loadAdminRequests,stores:loadAdminStores,users:loadAdminUsers,transactions:loadAdminTransactions,rewards:loadAdminRewards,campaigns:loadAdminCampaigns};
+    const loaders={overview:loadAdminStats,requests:loadAdminRequests,stores:loadAdminStores,users:loadAdminUsers,transactions:loadAdminTransactions,rewards:loadAdminRewards,earningRules:loadAdminEarningRules,campaigns:loadAdminCampaigns};
     loaders[view]?.().catch(e=>msg("adminMessage",e.message,"error"));
   }
   async function adminQuery(table,select,order="created_at"){
@@ -212,7 +212,7 @@
   async function loadAdminStores(){
     adminStores=await adminQuery("fp_stores","id,name,slug,city,wilaya,phone,status,created_at"); $("adminStoreForm").classList.toggle("hidden",profile.role!=="platform_admin");
     const opts='<option value="">Select store</option>'+adminStores.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("");
-    $("rewardStore").innerHTML=opts; $("campaignStore").innerHTML=opts;
+    $("rewardStore").innerHTML=opts; $("campaignStore").innerHTML=opts; $("earningRuleStore").innerHTML=opts;
     $("adminStoresList").innerHTML=adminStores.length?adminStores.map(s=>'<div class="admin-row"><div><b>'+esc(s.name)+'</b><div class="activity-meta">'+esc([s.city,s.wilaya].filter(Boolean).join(" · "))+' · '+esc(s.slug)+' · '+esc(s.status)+'</div></div><select data-store-status="'+s.id+'"><option value="pending" '+(s.status==="pending"?"selected":"")+'>Pending</option><option value="active" '+(s.status==="active"?"selected":"")+'>Active</option><option value="suspended" '+(s.status==="suspended"?"selected":"")+'>Suspended</option><option value="closed" '+(s.status==="closed"?"selected":"")+'>Closed</option></select></div>').join(""):'<div class="empty-state">No stores yet.</div>';
   }
   async function createAdminStore(e){
@@ -234,6 +234,30 @@
   async function loadAdminTransactions(){
     const rows=await adminQuery("fp_point_ledger","id,customer_id,store_id,entry_type,points_delta,purchase_amount_dzd,note,created_at");
     $("adminTransactionsList").innerHTML=rows.length?rows.map(x=>'<div class="admin-row"><div><b>'+esc(x.entry_type)+' · '+(Number(x.points_delta)>0?"+":"")+number(x.points_delta)+' pts</b><div class="activity-meta">'+esc(x.note||"")+' · '+new Date(x.created_at).toLocaleString()+'</div><div class="admin-id">Customer '+esc(x.customer_id)+' · Store '+esc(x.store_id||"—")+'</div></div></div>').join(""):'<div class="empty-state">No transactions.</div>';
+  }
+  async function loadAdminEarningRules(){
+    const rows=await adminQuery("fp_earn_rules","id,store_id,name,spend_step_dzd,points_per_step,minimum_purchase_dzd,active,starts_at,ends_at","created_at");
+    const stores=new Map(adminStores.map(s=>[s.id,s.name]));
+    $("earningRulesList").innerHTML=rows.length?rows.map(r=>'<div class="admin-row"><div><b>'+esc(stores.get(r.store_id)||"Store")+' · '+esc(r.name)+'</b><div class="activity-meta">'+number(r.points_per_step)+' point(s) / '+number(r.spend_step_dzd)+' DZD · minimum '+number(r.minimum_purchase_dzd)+' DZD · '+(r.active?"Active":"Inactive")+'</div></div><button class="btn btn-ghost" type="button" data-rule-toggle="'+r.id+'" data-active="'+r.active+'">'+(r.active?"Pause":"Activate")+'</button></div>').join(""):'<div class="empty-state">No earning rules yet.</div>';
+  }
+  async function saveEarningRule(e){
+    e.preventDefault();
+    const store_id=$("earningRuleStore").value;
+    const spend_step_dzd=Number($("earningSpendStep").value);
+    const points_per_step=Number($("earningPointsStep").value);
+    const minimum_purchase_dzd=Number($("earningMinimum").value||0);
+    if(!store_id||spend_step_dzd<=0||points_per_step<=0||minimum_purchase_dzd<0)throw new Error("Enter valid earning rule values.");
+    const {error:disableError}=await db.from("fp_earn_rules").update({active:false}).eq("store_id",store_id).eq("active",true);
+    if(disableError)throw disableError;
+    const {error}=await db.from("fp_earn_rules").insert({store_id,name:$("earningRuleName").value.trim()||"Standard",spend_step_dzd,points_per_step,minimum_purchase_dzd,active:true,created_by:session.user.id});
+    if(error)throw error;
+    toast("Earning rule saved and activated.");
+    await loadAdminEarningRules();
+  }
+  async function toggleEarningRule(id,active){
+    const {error}=await db.from("fp_earn_rules").update({active:!active}).eq("id",id);
+    if(error)throw error;
+    await loadAdminEarningRules();
   }
   async function loadAdminRewards(){
     const rows=await adminQuery("fp_rewards","id,store_id,title,description,points_cost,quantity_available,status");
@@ -268,6 +292,8 @@
     $("adminCampaignsList").addEventListener("change",e=>{const x=e.target.closest("[data-campaign-status]");if(x)updateAdminCampaign(x.dataset.campaignStatus,x.value).catch(z=>msg("adminMessage",z.message,"error"));});
     $("adminStoreForm").addEventListener("submit",e=>createAdminStore(e).catch(x=>msg("adminMessage",x.message,"error")));
     $("adminRewardForm").addEventListener("submit",e=>createAdminReward(e).catch(x=>msg("adminMessage",x.message,"error")));
+    $("earningRuleForm").addEventListener("submit",e=>saveEarningRule(e).catch(x=>msg("adminMessage",x.message,"error")));
+    $("earningRulesList").addEventListener("click",e=>{const b=e.target.closest("[data-rule-toggle]");if(b)toggleEarningRule(b.dataset.ruleToggle,b.dataset.active==="true").catch(x=>msg("adminMessage",x.message,"error"));});
     $("adminCampaignForm").addEventListener("submit",e=>createAdminCampaign(e).catch(x=>msg("adminMessage",x.message,"error")));
     [["refreshRequests",loadAdminRequests],["refreshStoresAdmin",loadAdminStores],["refreshUsers",loadAdminUsers],["refreshTransactions",loadAdminTransactions],["refreshRewards",loadAdminRewards],["refreshCampaigns",loadAdminCampaigns]].forEach(([id,fn])=>$(id).addEventListener("click",()=>fn().catch(x=>msg("adminMessage",x.message,"error"))));
   }
