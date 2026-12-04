@@ -190,7 +190,7 @@
       if(!db)await init();
       const email=$("email").value.trim(),password=$("password").value;
       if(authMode==="signup"){
-        const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim()}}});
+        const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim()},emailRedirectTo:"https://hichemdooor-dot.github.io/fidelity-point/"}});
         if(error)throw error;
         if(data.session){session=data.session;await enterApp();}
         else msg("authMessage","Compte créé. Vérifiez votre e-mail pour confirmer l'inscription.","success");
