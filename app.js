@@ -26,14 +26,14 @@
   }
 
   function openSideMenu(){
-    $("sideMenu").classList.add("sidebar-open");
+    $("sideMenu").classList.add("open");
     $("sideMenuBackdrop").classList.remove("hidden");
     $("sideMenuToggle").setAttribute("aria-expanded","true");
     document.body.style.overflow="hidden";
   }
   function closeSideMenu(){
     const menu=$("sideMenu"); if(!menu)return;
-    menu.classList.remove("sidebar-open");
+    menu.classList.remove("open");
     $("sideMenuBackdrop").classList.add("hidden");
     $("sideMenuToggle").setAttribute("aria-expanded","false");
     document.body.style.overflow="";
