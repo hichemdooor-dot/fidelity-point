@@ -207,3 +207,21 @@
   }
   [dir="rtl"] #sideMenu.side-menu.open{transform:translateX(0)!important}
 }
+
+
+/* Keep the mobile hamburger on the same left edge as the left-side drawer. */
+@media(max-width:700px){
+  #sideMenuToggle.hamburger-button{
+    position:absolute!important;
+    left:15px!important;
+    right:auto!important;
+    top:50%!important;
+    transform:translateY(-50%)!important;
+    margin:0!important;
+    z-index:10030!important;
+  }
+  [dir="rtl"] #sideMenuToggle.hamburger-button{
+    left:15px!important;
+    right:auto!important;
+  }
+}
