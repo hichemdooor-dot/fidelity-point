@@ -26,12 +26,16 @@
   }
 
   function openSideMenu(){
-    $("sideMenuDetails").open=true;
+    $("sideMenu").classList.add("sidebar-open");
+    $("sideMenuBackdrop").classList.remove("hidden");
+    $("sideMenuToggle").setAttribute("aria-expanded","true");
     document.body.style.overflow="hidden";
   }
   function closeSideMenu(){
     const menu=$("sideMenu"); if(!menu)return;
-    $("sideMenuDetails").open=false;
+    menu.classList.remove("sidebar-open");
+    $("sideMenuBackdrop").classList.add("hidden");
+    $("sideMenuToggle").setAttribute("aria-expanded","false");
     document.body.style.overflow="";
   }
   function switchView(view){
@@ -386,7 +390,7 @@
     $("language").addEventListener("change",e=>setLanguage(e.target.value));
     $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();localStorage.removeItem("fp-qr-token");showAuth();});
     $("mainTabs").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)switchView(b.dataset.view);});
-    $("sideMenuDetails").addEventListener("toggle",()=>{document.body.style.overflow=$("sideMenuDetails").open?"hidden":"";});
+    $("sideMenuToggle").addEventListener("click",openSideMenu);
     $("sideMenuClose").addEventListener("click",closeSideMenu);
     $("sideMenuBackdrop").addEventListener("click",closeSideMenu);
     document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSideMenu();});
