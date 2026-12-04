@@ -29,6 +29,7 @@
     const menu=$("sideMenu"), backdrop=$("sideMenuBackdrop"), toggle=$("sideMenuToggle");
     if(!menu||!backdrop)return;
     menu.classList.add("open");
+    document.body.classList.add("fp-menu-open");
     menu.style.setProperty("transform","translateX(0)","important");
     menu.style.setProperty("visibility","visible","important");
     menu.style.setProperty("pointer-events","auto","important");
@@ -43,6 +44,7 @@
     const menu=$("sideMenu"), backdrop=$("sideMenuBackdrop"), toggle=$("sideMenuToggle");
     if(!menu||!backdrop)return;
     menu.classList.remove("open");
+    document.body.classList.remove("fp-menu-open");
     menu.style.removeProperty("transform");
     menu.style.removeProperty("visibility");
     menu.style.removeProperty("pointer-events");
@@ -444,7 +446,9 @@
     if(drawer && drawer.parentElement!==document.body)document.body.appendChild(drawer);
     if(backdrop && backdrop.parentElement!==document.body)document.body.appendChild(backdrop);
     // Bind navigation first so the menu works even if an unrelated admin binding fails.
-    $("sideMenuToggle")?.addEventListener("click",()=>{
+    $("sideMenuToggle")?.addEventListener("click",e=>{
+      e.preventDefault();
+      e.stopPropagation();
       const menu=$("sideMenu");
       if(menu?.classList.contains("open"))closeSideMenu();
       else openSideMenu();
