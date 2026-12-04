@@ -110,9 +110,28 @@
 
       <section id="view-admin" class="view-panel hidden">
         <div class="section-head"><div><div class="eyebrow">PLATFORM CONTROL</div><h2 data-i18n="platformAdmin">Administration Fidelity Point</h2></div></div>
-        <div class="notice">L'accès administrateur est réservé au rôle platform_admin. Les opérations sensibles doivent être exécutées par des fonctions serveur avec vérification du rôle.</div>
-        <div class="stats-grid"><article class="stat-card"><div class="stat-label">PROFILE ID</div><div class="admin-id" id="adminUserId">—</div></article><article class="stat-card"><div class="stat-label">ACCESS LEVEL</div><div class="stat-value small-value">PLATFORM ADMIN</div></article></div>
-        <div class="list-card"><h3 data-i18n="adminNext">Modules d'administration à connecter</h3><p class="muted">Approbation des commerces · gestion des utilisateurs · surveillance des transactions · campagnes globales · statistiques réseau.</p></div>
+        <div class="notice">Control center sécurisé · Les actions de gestion sont contrôlées par les politiques Supabase du rôle platform_admin.</div>
+        <div class="admin-nav" id="adminNav">
+          <button class="active" data-admin-view="overview">Overview</button><button data-admin-view="requests">Access requests</button><button data-admin-view="stores">Stores</button><button data-admin-view="users">Users</button><button data-admin-view="transactions">Transactions</button><button data-admin-view="rewards">Rewards</button><button data-admin-view="campaigns">Campaigns</button>
+        </div>
+        <div id="adminMessage" class="message"></div>
+        <div id="admin-overview" class="admin-panel">
+          <div class="stats-grid admin-stats">
+            <article class="stat-card stat-main"><div class="stat-label">CUSTOMERS</div><div class="stat-value" id="admCustomers">—</div></article>
+            <article class="stat-card"><div class="stat-label">PARTNER STORES</div><div class="stat-value" id="admStores">—</div><div class="stat-note" id="admStoreSub">—</div></article>
+            <article class="stat-card"><div class="stat-label">TRANSACTIONS</div><div class="stat-value" id="admTransactions">—</div></article>
+            <article class="stat-card"><div class="stat-label">POINTS ISSUED</div><div class="stat-value" id="admIssued">—</div></article>
+            <article class="stat-card"><div class="stat-label">POINTS REDEEMED</div><div class="stat-value" id="admRedeemed">—</div></article>
+            <article class="stat-card"><div class="stat-label">PENDING REQUESTS</div><div class="stat-value" id="admRequests">—</div></article>
+          </div>
+          <div class="list-card"><h3>Platform administrator</h3><p class="muted">Signed in as <b id="adminEmail"></b></p><p class="admin-id" id="adminUserId">—</p></div>
+        </div>
+        <div id="admin-requests" class="admin-panel hidden"><div class="section-head"><h3>Access requests</h3><button class="btn btn-ghost" id="refreshRequests">Refresh</button></div><div id="adminRequestsList" class="list-card"></div></div>
+        <div id="admin-stores" class="admin-panel hidden"><div class="section-head"><h3>Partner stores</h3><button class="btn btn-ghost" id="refreshStoresAdmin">Refresh</button></div><div class="list-card"><form id="adminStoreForm" class="admin-form"><input id="newStoreName" placeholder="Store name" required><input id="newStoreSlug" placeholder="Unique slug" required><input id="newStoreCity" placeholder="City"><input id="newStoreWilaya" placeholder="Wilaya"><input id="newStorePhone" placeholder="Phone"><textarea id="newStoreDescription" placeholder="Description"></textarea><button class="btn btn-primary" type="submit">Create store</button></form></div><div id="adminStoresList" class="list-card"></div></div>
+        <div id="admin-users" class="admin-panel hidden"><div class="section-head"><h3>Customer accounts</h3><button class="btn btn-ghost" id="refreshUsers">Refresh</button></div><div id="adminUsersList" class="list-card"></div><p class="notice">Authentication invitations, password resets and account deletion remain in Supabase Authentication. This panel does not expose privileged Auth credentials.</p></div>
+        <div id="admin-transactions" class="admin-panel hidden"><div class="section-head"><h3>Latest transactions</h3><button class="btn btn-ghost" id="refreshTransactions">Refresh</button></div><div id="adminTransactionsList" class="list-card"></div></div>
+        <div id="admin-rewards" class="admin-panel hidden"><div class="section-head"><h3>Rewards</h3><button class="btn btn-ghost" id="refreshRewards">Refresh</button></div><div class="list-card"><form id="adminRewardForm" class="admin-form"><select id="rewardStore" required><option value="">Select store</option></select><input id="rewardTitle" placeholder="Reward title" required><input id="rewardPoints" type="number" min="1" placeholder="Points cost" required><input id="rewardQuantity" type="number" min="0" placeholder="Quantity (optional)"><textarea id="rewardDescription" placeholder="Description"></textarea><button class="btn btn-primary" type="submit">Create reward</button></form></div><div id="adminRewardsList" class="list-card"></div></div>
+        <div id="admin-campaigns" class="admin-panel hidden"><div class="section-head"><h3>Campaigns</h3><button class="btn btn-ghost" id="refreshCampaigns">Refresh</button></div><div class="list-card"><form id="adminCampaignForm" class="admin-form"><select id="campaignStore" required><option value="">Select store</option></select><input id="campaignTitle" placeholder="Campaign title" required><textarea id="campaignMessage" placeholder="Message" required></textarea><select id="campaignType"><option value="announcement">Announcement</option><option value="bonus_points">Bonus points</option><option value="special_offer">Special offer</option><option value="birthday">Birthday</option><option value="win_back">Win back</option></select><button class="btn btn-primary" type="submit">Create campaign</button></form></div><div id="adminCampaignsList" class="list-card"></div></div>
       </section>
     </section>
     <footer class="footer"><span>© 2026 Fidelity Point</span><span>Algeria · DZD</span><span>FR · AR · EN</span></footer>
