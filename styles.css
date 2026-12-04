@@ -176,3 +176,34 @@
     transform:translateX(0)!important;
   }
 }
+
+
+/* Final mobile drawer behavior: open from the left; tap the backdrop to close. */
+@media(max-width:700px){
+  #sideMenu.side-menu{
+    left:0!important;
+    right:auto!important;
+    inset:0 auto 0 0!important;
+    transform:translateX(-105%)!important;
+    z-index:10020!important;
+  }
+  #sideMenu.side-menu.open{
+    transform:translateX(0)!important;
+  }
+  #sideMenuBackdrop{
+    position:fixed!important;
+    inset:0!important;
+    z-index:10010!important;
+    width:100vw!important;
+    height:100dvh!important;
+    pointer-events:auto!important;
+  }
+  #sideMenuBackdrop.hidden{display:none!important}
+  [dir="rtl"] #sideMenu.side-menu{
+    left:0!important;
+    right:auto!important;
+    inset:0 auto 0 0!important;
+    transform:translateX(-105%)!important;
+  }
+  [dir="rtl"] #sideMenu.side-menu.open{transform:translateX(0)!important}
+}
