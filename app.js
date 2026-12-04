@@ -32,6 +32,7 @@
     if(view==="history")renderHistory();
     if(view==="merchant")loadMerchantStores();
     if(view==="wallet")loadCard();
+    if(view==="admin"&&profile?.role==="platform_admin")adminPanel("overview");
   }
   async function init(){
     const lang=localStorage.getItem("fp-language")||"fr"; $("language").value=lang; setLanguage(lang); authTab("login");
@@ -106,6 +107,96 @@
       return '<article class="store-card"><div class="store-avatar">'+esc((s.name||"F").slice(0,1).toUpperCase())+'</div><div class="store-title">'+esc(s.name)+'</div><div class="store-meta">'+esc([s.city,s.wilaya].filter(Boolean).join(" · ")||"Algérie")+'</div><p class="tiny">'+esc(s.description||"Commerce partenaire Fidelity Point")+'</p><div class="balance-points">'+number(bal?.points_balance||0)+' <small>pts</small></div></article>';
     }).join(""):'<div class="empty-state">Aucun commerce trouvé.</div>';
   }
+
+  let adminStores=[];
+  function adminPanel(view){
+    document.querySelectorAll(".admin-panel").forEach(p=>p.classList.add("hidden"));
+    $("admin-"+view)?.classList.remove("hidden");
+    document.querySelectorAll("[data-admin-view]").forEach(b=>b.classList.toggle("active",b.dataset.adminView===view));
+    const loaders={overview:loadAdminStats,requests:loadAdminRequests,stores:loadAdminStores,users:loadAdminUsers,transactions:loadAdminTransactions,rewards:loadAdminRewards,campaigns:loadAdminCampaigns};
+    loaders[view]?.().catch(e=>msg("adminMessage",e.message,"error"));
+  }
+  async function adminQuery(table,select,order="created_at"){
+    const {data,error}=await db.from(table).select(select).order(order,{ascending:false}).limit(100);
+    if(error)throw error; return data||[];
+  }
+  async function loadAdminStats(){
+    const {data,error}=await db.rpc("fp_admin_dashboard_stats"); if(error)throw error;
+    $("admCustomers").textContent=number(data.customers); $("admStores").textContent=number(data.stores_total);
+    $("admStoreSub").textContent=number(data.stores_active)+" active · "+number(data.stores_pending)+" pending";
+    $("admTransactions").textContent=number(data.transactions); $("admIssued").textContent=number(data.points_issued);
+    $("admRedeemed").textContent=number(data.points_redeemed); $("admRequests").textContent=number(data.pending_access_requests);
+    $("adminEmail").textContent=session.user.email||""; $("adminUserId").textContent=profile.user_id;
+  }
+  async function loadAdminRequests(){
+    const rows=await adminQuery("fp_access_requests","id,full_name,email,phone,requested_role,message,status,created_at");
+    $("adminRequestsList").innerHTML=rows.length?rows.map(r=>'<div class="admin-row"><div><b>'+esc(r.full_name)+'</b><div class="activity-meta">'+esc(r.email)+' · '+esc(r.phone)+' · '+esc(r.requested_role)+' · '+esc(r.status)+'</div><p class="tiny">'+esc(r.message||"")+'</p></div>'+(r.status==="pending"?'<div class="admin-actions"><button class="btn btn-primary" data-request="'+r.id+'" data-status="approved">Approve</button><button class="btn btn-ghost" data-request="'+r.id+'" data-status="rejected">Reject</button></div>':'')+'</div>').join(""):'<div class="empty-state">No access requests.</div>';
+  }
+  async function reviewAccessRequest(id,status){
+    const {error}=await db.from("fp_access_requests").update({status,reviewed_by:session.user.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
+    if(error)throw error; toast("Request "+status+"."); await loadAdminRequests(); await loadAdminStats();
+  }
+  async function loadAdminStores(){
+    adminStores=await adminQuery("fp_stores","id,name,slug,city,wilaya,phone,status,created_at");
+    const opts='<option value="">Select store</option>'+adminStores.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("");
+    $("rewardStore").innerHTML=opts; $("campaignStore").innerHTML=opts;
+    $("adminStoresList").innerHTML=adminStores.length?adminStores.map(s=>'<div class="admin-row"><div><b>'+esc(s.name)+'</b><div class="activity-meta">'+esc([s.city,s.wilaya].filter(Boolean).join(" · "))+' · '+esc(s.slug)+' · '+esc(s.status)+'</div></div><select data-store-status="'+s.id+'"><option value="pending" '+(s.status==="pending"?"selected":"")+'>Pending</option><option value="active" '+(s.status==="active"?"selected":"")+'>Active</option><option value="suspended" '+(s.status==="suspended"?"selected":"")+'>Suspended</option><option value="closed" '+(s.status==="closed"?"selected":"")+'>Closed</option></select></div>').join(""):'<div class="empty-state">No stores yet.</div>';
+  }
+  async function createAdminStore(e){
+    e.preventDefault();
+    const row={name:$("newStoreName").value.trim(),slug:$("newStoreSlug").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"-"),city:$("newStoreCity").value.trim()||null,wilaya:$("newStoreWilaya").value.trim()||null,phone:$("newStorePhone").value.trim()||null,description:$("newStoreDescription").value.trim()||null,status:"pending",currency:"DZD"};
+    const {error}=await db.from("fp_stores").insert(row); if(error)throw error;
+    $("adminStoreForm").reset(); toast("Store created as pending."); await loadAdminStores(); await loadAdminStats();
+  }
+  async function updateAdminStore(id,status){
+    const {error}=await db.from("fp_stores").update({status}).eq("id",id); if(error)throw error;
+    toast("Store status updated."); await loadAdminStores(); await loadAdminStats();
+  }
+  async function loadAdminUsers(){
+    const rows=await adminQuery("fp_profiles","user_id,role,full_name,phone,preferred_language,created_at");
+    $("adminUsersList").innerHTML=rows.length?rows.map(u=>'<div class="admin-row"><div><b>'+esc(u.full_name||"Unnamed customer")+'</b><div class="activity-meta">'+esc(u.phone||"No phone")+' · '+esc(u.role)+' · '+new Date(u.created_at).toLocaleDateString()+'</div><div class="admin-id">'+esc(u.user_id)+'</div></div></div>').join(""):'<div class="empty-state">No profiles.</div>';
+  }
+  async function loadAdminTransactions(){
+    const rows=await adminQuery("fp_point_ledger","id,customer_id,store_id,entry_type,points_delta,purchase_amount_dzd,note,created_at");
+    $("adminTransactionsList").innerHTML=rows.length?rows.map(x=>'<div class="admin-row"><div><b>'+esc(x.entry_type)+' · '+(Number(x.points_delta)>0?"+":"")+number(x.points_delta)+' pts</b><div class="activity-meta">'+esc(x.note||"")+' · '+new Date(x.created_at).toLocaleString()+'</div><div class="admin-id">Customer '+esc(x.customer_id)+' · Store '+esc(x.store_id||"—")+'</div></div></div>').join(""):'<div class="empty-state">No transactions.</div>';
+  }
+  async function loadAdminRewards(){
+    const rows=await adminQuery("fp_rewards","id,store_id,title,description,points_cost,quantity_available,status");
+    $("adminRewardsList").innerHTML=rows.length?rows.map(x=>'<div class="admin-row"><div><b>'+esc(x.title)+'</b><div class="activity-meta">'+number(x.points_cost)+' pts · '+esc(x.status)+' · quantity '+esc(x.quantity_available??"unlimited")+'</div></div><select data-reward-status="'+x.id+'"><option value="draft" '+(x.status==="draft"?"selected":"")+'>Draft</option><option value="active" '+(x.status==="active"?"selected":"")+'>Active</option><option value="paused" '+(x.status==="paused"?"selected":"")+'>Paused</option><option value="archived" '+(x.status==="archived"?"selected":"")+'>Archived</option></select></div>').join(""):'<div class="empty-state">No rewards.</div>';
+  }
+  async function createAdminReward(e){
+    e.preventDefault(); const store_id=$("rewardStore").value;
+    const row={store_id,title:$("rewardTitle").value.trim(),description:$("rewardDescription").value.trim()||null,points_cost:Number($("rewardPoints").value),quantity_available:$("rewardQuantity").value===""?null:Number($("rewardQuantity").value),created_by:session.user.id};
+    const {error}=await db.from("fp_rewards").insert(row); if(error)throw error;
+    $("adminRewardForm").reset(); toast("Reward created as draft."); await loadAdminRewards();
+  }
+  async function updateAdminReward(id,status){
+    const {error}=await db.from("fp_rewards").update({status}).eq("id",id); if(error)throw error; toast("Reward updated."); await loadAdminRewards();
+  }
+  async function loadAdminCampaigns(){
+    const rows=await adminQuery("fp_store_campaigns","id,store_id,title,message,campaign_type,status,created_at");
+    $("adminCampaignsList").innerHTML=rows.length?rows.map(x=>'<div class="admin-row"><div><b>'+esc(x.title)+'</b><div class="activity-meta">'+esc(x.campaign_type)+' · '+esc(x.status)+'</div><p class="tiny">'+esc(x.message)+'</p></div><select data-campaign-status="'+x.id+'"><option value="draft" '+(x.status==="draft"?"selected":"")+'>Draft</option><option value="scheduled" '+(x.status==="scheduled"?"selected":"")+'>Scheduled</option><option value="active" '+(x.status==="active"?"selected":"")+'>Active</option><option value="paused" '+(x.status==="paused"?"selected":"")+'>Paused</option><option value="completed" '+(x.status==="completed"?"selected":"")+'>Completed</option></select></div>').join(""):'<div class="empty-state">No campaigns.</div>';
+  }
+  async function createAdminCampaign(e){
+    e.preventDefault(); const row={store_id:$("campaignStore").value,title:$("campaignTitle").value.trim(),message:$("campaignMessage").value.trim(),campaign_type:$("campaignType").value,status:"draft",created_by:session.user.id};
+    const {error}=await db.from("fp_store_campaigns").insert(row); if(error)throw error;
+    $("adminCampaignForm").reset(); toast("Campaign created as draft."); await loadAdminCampaigns();
+  }
+  async function updateAdminCampaign(id,status){
+    const {error}=await db.from("fp_store_campaigns").update({status}).eq("id",id); if(error)throw error; toast("Campaign updated."); await loadAdminCampaigns();
+  }
+  function bindAdmin(){
+    $("adminNav").addEventListener("click",e=>{const b=e.target.closest("[data-admin-view]");if(b)adminPanel(b.dataset.adminView);});
+    $("adminRequestsList").addEventListener("click",e=>{const b=e.target.closest("[data-request]");if(b)reviewAccessRequest(b.dataset.request,b.dataset.status).catch(x=>msg("adminMessage",x.message,"error"));});
+    $("adminStoresList").addEventListener("change",e=>{const x=e.target.closest("[data-store-status]");if(x)updateAdminStore(x.dataset.storeStatus,x.value).catch(z=>msg("adminMessage",z.message,"error"));});
+    $("adminRewardsList").addEventListener("change",e=>{const x=e.target.closest("[data-reward-status]");if(x)updateAdminReward(x.dataset.rewardStatus,x.value).catch(z=>msg("adminMessage",z.message,"error"));});
+    $("adminCampaignsList").addEventListener("change",e=>{const x=e.target.closest("[data-campaign-status]");if(x)updateAdminCampaign(x.dataset.campaignStatus,x.value).catch(z=>msg("adminMessage",z.message,"error"));});
+    $("adminStoreForm").addEventListener("submit",e=>createAdminStore(e).catch(x=>msg("adminMessage",x.message,"error")));
+    $("adminRewardForm").addEventListener("submit",e=>createAdminReward(e).catch(x=>msg("adminMessage",x.message,"error")));
+    $("adminCampaignForm").addEventListener("submit",e=>createAdminCampaign(e).catch(x=>msg("adminMessage",x.message,"error")));
+    [["refreshRequests",loadAdminRequests],["refreshStoresAdmin",loadAdminStores],["refreshUsers",loadAdminUsers],["refreshTransactions",loadAdminTransactions],["refreshRewards",loadAdminRewards],["refreshCampaigns",loadAdminCampaigns]].forEach(([id,fn])=>$(id).addEventListener("click",()=>fn().catch(x=>msg("adminMessage",x.message,"error"))));
+  }
+
   async function loadCard(){
     const {data,error}=await db.from("fp_customer_cards").select("card_number,active").eq("customer_id",session.user.id).maybeSingle();
     if(error)throw error;
@@ -260,6 +351,7 @@
     }catch(e){msg("authMessage",e.message,"error");}
   }
   function bind(){
+    bindAdmin();
     document.querySelectorAll("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>authTab(b.dataset.authTab)));
     $("authForm").addEventListener("submit",authSubmit);
     $("forgotPasswordBtn").addEventListener("click",requestPasswordReset);
