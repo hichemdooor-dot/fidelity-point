@@ -1,0 +1,19 @@
+{
+  "name": "Fidelity Point",
+  "short_name": "Fidelity Point",
+  "description": "Your loyalty wallet for participating stores.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d1c",
+  "theme_color": "#111a35",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
