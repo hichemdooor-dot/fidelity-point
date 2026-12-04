@@ -1,0 +1,208 @@
+(() => {
+  const cfg = window.FP_CONFIG || {};
+  const $ = id => document.getElementById(id);
+  const dictionaries = {
+    fr: {login:"Connexion",signup:"Créer un compte",logout:"Déconnexion",workspace:"ESPACE FIDELITY POINT",overview:"Vue générale",myCard:"Ma carte",stores:"Commerces",history:"Historique",merchant:"Espace commerçant",admin:"Administration",totalPoints:"MES POINTS",pointsAcross:"Total de vos soldes fidélité",partnerStores:"COMMERCES PARTENAIRES",discoverStores:"Découvrez les partenaires",transactions:"TRANSACTIONS",activity:"Votre activité fidélité",yourWallet:"VOTRE PORTEFEUILLE",balancesByStore:"Soldes par commerce",seeAll:"Tout voir →",latest:"RÉCENT",latestActivity:"Dernière activité",seeHistory:"Historique →",digitalCard:"CARTE DIGITALE",scanAtStore:"Présentez ce QR en caisse",member:"MEMBRE",qrLoading:"Votre QR personnel apparaîtra ici.",createCard:"Créer ma carte QR",rotateCard:"Régénérer mon QR",network:"LE RÉSEAU",partnerDirectory:"Commerces partenaires",yourActivity:"VOTRE ACTIVITÉ",transactionHistory:"Historique des transactions",merchantWorkspace:"ESPACE COMMERÇANT",storeOperations:"Opérations du commerce",scanCustomer:"Scanner un client",startCamera:"Activer la caméra",transaction:"TRANSACTION",waitingForScan:"En attente du QR client",purchaseAmount:"Montant de l'achat (DZD)",awardPoints:"Attribuer les points",rewardId:"ID du cadeau (pour échange)",redeemReward:"Échanger le cadeau",platformAdmin:"Administration Fidelity Point",adminNext:"Modules d'administration à connecter",notifications:"Notifications",eyebrow:"UN SEUL COMPTE. PLUS DE RÉCOMPENSES.",heroTitle:"Chaque achat vous rapproche de vos récompenses.",heroText:"Votre carte de fidélité digitale pour découvrir les commerces partenaires, gagner des points et profiter d'avantages exclusifs.",secure:"Sécurisé",fullName:"Nom complet",email:"Adresse e-mail",password:"Mot de passe",privacy:"Vos informations restent protégées."},
+    en: {login:"Sign in",signup:"Create account",logout:"Sign out",workspace:"FIDELITY POINT WORKSPACE",overview:"Overview",myCard:"My card",stores:"Stores",history:"History",merchant:"Merchant portal",admin:"Administration",totalPoints:"MY POINTS",pointsAcross:"Total across your loyalty balances",partnerStores:"PARTNER STORES",discoverStores:"Discover participating stores",transactions:"TRANSACTIONS",activity:"Your loyalty activity",yourWallet:"YOUR WALLET",balancesByStore:"Balances by store",seeAll:"View all →",latest:"RECENT",latestActivity:"Latest activity",seeHistory:"History →",digitalCard:"DIGITAL CARD",scanAtStore:"Show this QR at checkout",member:"MEMBER",qrLoading:"Your personal QR will appear here.",createCard:"Create my QR card",rotateCard:"Regenerate my QR",network:"THE NETWORK",partnerDirectory:"Partner stores",yourActivity:"YOUR ACTIVITY",transactionHistory:"Transaction history",merchantWorkspace:"MERCHANT WORKSPACE",storeOperations:"Store operations",scanCustomer:"Scan a customer",startCamera:"Start camera",transaction:"TRANSACTION",waitingForScan:"Waiting for customer QR",purchaseAmount:"Purchase amount (DZD)",awardPoints:"Award points",rewardId:"Reward ID (for redemption)",redeemReward:"Redeem reward",platformAdmin:"Fidelity Point administration",adminNext:"Administration modules to connect",notifications:"Notifications",eyebrow:"ONE ACCOUNT. MORE REWARDS.",heroTitle:"Every purchase brings you closer to rewards.",heroText:"Your digital loyalty card to discover partner stores, earn points and enjoy exclusive benefits.",secure:"Secure",fullName:"Full name",email:"Email address",password:"Password",privacy:"Your information stays protected."},
+    ar: {login:"تسجيل الدخول",signup:"إنشاء حساب",logout:"تسجيل الخروج",workspace:"مساحة FIDELITY POINT",overview:"نظرة عامة",myCard:"بطاقتي",stores:"المتاجر",history:"السجل",merchant:"مساحة التاجر",admin:"الإدارة",totalPoints:"نقاطي",pointsAcross:"إجمالي أرصدة الولاء",partnerStores:"المتاجر الشريكة",discoverStores:"اكتشف المتاجر المشاركة",transactions:"المعاملات",activity:"نشاط الولاء",yourWallet:"محفظتك",balancesByStore:"الأرصدة حسب المتجر",seeAll:"عرض الكل ←",latest:"الأحدث",latestActivity:"آخر نشاط",seeHistory:"السجل ←",digitalCard:"البطاقة الرقمية",scanAtStore:"اعرض رمز QR عند الدفع",member:"عضو",qrLoading:"سيظهر رمز QR الشخصي هنا.",createCard:"إنشاء بطاقة QR",rotateCard:"تجديد رمز QR",network:"الشبكة",partnerDirectory:"المتاجر الشريكة",yourActivity:"نشاطك",transactionHistory:"سجل المعاملات",merchantWorkspace:"مساحة التاجر",storeOperations:"عمليات المتجر",scanCustomer:"مسح العميل",startCamera:"تشغيل الكاميرا",transaction:"معاملة",waitingForScan:"بانتظار رمز العميل",purchaseAmount:"قيمة الشراء (دج)",awardPoints:"إضافة النقاط",rewardId:"معرّف المكافأة",redeemReward:"استبدال المكافأة",platformAdmin:"إدارة Fidelity Point",adminNext:"وحدات الإدارة المطلوب ربطها",notifications:"الإشعارات",eyebrow:"حساب واحد. مكافآت أكثر.",heroTitle:"كل عملية شراء تقربك من مكافآتك.",heroText:"بطاقتك الرقمية لاكتشاف المتاجر الشريكة وكسب النقاط والاستفادة من عروض حصرية.",secure:"آمن",fullName:"الاسم الكامل",email:"البريد الإلكتروني",password:"كلمة المرور",privacy:"معلوماتك محمية."}
+  };
+  let db, session, profile, stores=[], balances=[], ledger=[], memberships=[], qrToken=null, scannedToken=null, scanner=null, installPrompt=null, authMode="login";
+  const t = key => (dictionaries[$("language")?.value || "fr"] || dictionaries.fr)[key] || key;
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const number = n => new Intl.NumberFormat("fr-DZ",{maximumFractionDigits:0}).format(Number(n||0));
+  const toast = value => { $("toast").textContent=value; $("toast").classList.add("show"); setTimeout(()=>$("toast").classList.remove("show"),2800); };
+  const msg = (id,value,type="") => { const el=$(id); if(el){el.textContent=value;el.className="message "+type;} };
+  function setLanguage(lang){
+    document.documentElement.lang=lang; document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+    document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});
+    localStorage.setItem("fp-language",lang);
+  }
+  function authTab(mode){
+    authMode=mode;
+    document.querySelectorAll("[data-auth-tab]").forEach(b=>b.classList.toggle("active",b.dataset.authTab===mode));
+    $("nameField").classList.toggle("hidden",mode!=="signup");
+    $("authSubmit").textContent=t(mode);
+    $("password").autocomplete=mode==="signup"?"new-password":"current-password";
+  }
+  function switchView(view){
+    document.querySelectorAll(".view-panel").forEach(p=>p.classList.add("hidden"));
+    $("view-"+view)?.classList.remove("hidden");
+    document.querySelectorAll("#mainTabs [data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+    if(view==="stores")renderStores();
+    if(view==="history")renderHistory();
+    if(view==="merchant")loadMerchantStores();
+    if(view==="wallet")loadCard();
+  }
+  async function init(){
+    const lang=localStorage.getItem("fp-language")||"fr"; $("language").value=lang; setLanguage(lang); authTab("login");
+    try{
+      if(!window.supabase?.createClient)throw new Error("La bibliothèque Supabase n'a pas pu être chargée. Vérifiez Internet.");
+      if(!cfg.SUPABASE_PUBLISHABLE_KEY||cfg.SUPABASE_PUBLISHABLE_KEY.includes("PASTE_"))throw new Error("Ajoutez la clé Supabase publishable dans config.js pour activer la connexion.");
+      db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const {data}=await db.auth.getSession(); session=data.session;
+      if(session)await enterApp();
+      db.auth.onAuthStateChange((_event,s)=>{session=s;if(s)setTimeout(enterApp,0);else showAuth();});
+    }catch(e){msg("authMessage",e.message,"error");}
+  }
+  function showAuth(){
+    $("authView").classList.remove("hidden"); $("appView").classList.add("hidden");
+    $("logoutBtn").classList.add("hidden"); $("notifyBtn").classList.add("hidden");
+  }
+  async function enterApp(){
+    if(!session||!db)return;
+    try{
+      const {data:p,error}=await db.from("fp_profiles").select("*").eq("user_id",session.user.id).single();
+      if(error)throw error; profile=p;
+      $("authView").classList.add("hidden"); $("appView").classList.remove("hidden");
+      $("logoutBtn").classList.remove("hidden"); $("notifyBtn").classList.remove("hidden");
+      $("welcomeTitle").textContent=(profile.full_name||session.user.email||"Bonjour").split(" ")[0];
+      $("welcomeSub").textContent=session.user.email||"";
+      $("roleChip").textContent=profile.role||"CUSTOMER"; $("adminUserId").textContent=profile.user_id;
+      $("adminTab").classList.toggle("hidden",profile.role!=="platform_admin");
+      await loadMemberships();
+      $("merchantTab").classList.toggle("hidden",memberships.length===0);
+      await Promise.all([loadStores(),loadBalances(),loadLedger(),loadNotifications()]);
+      switchView("home");
+    }catch(e){toast(e.message||"Erreur de chargement");}
+  }
+  async function loadMemberships(){
+    const {data,error}=await db.from("fp_store_memberships").select("store_id,store_role,branch_id,active").eq("user_id",session.user.id).eq("active",true);
+    if(error)throw error; memberships=data||[];
+  }
+  async function loadStores(){
+    const {data,error}=await db.from("fp_stores").select("id,name,slug,description,logo_path,city,wilaya,status").eq("status","active").order("name");
+    if(error)throw error; stores=data||[]; $("storeCount").textContent=stores.length; renderStores();
+  }
+  async function loadBalances(){
+    const {data,error}=await db.from("fp_customer_balances").select("customer_id,store_id,points_balance").eq("customer_id",session.user.id);
+    if(error)throw error; balances=data||[];
+    const total=balances.reduce((sum,b)=>sum+Number(b.points_balance||0),0);
+    $("totalPoints").innerHTML=number(total)+' <small>pts</small>';
+    $("balanceCards").innerHTML=balances.length?balances.map(b=>{
+      const store=stores.find(s=>s.id===b.store_id);
+      return '<article class="balance-card"><div class="store-title">'+esc(store?.name||"Commerce partenaire")+'</div><div class="balance-points">'+number(b.points_balance)+' <small>pts</small></div><div class="balance-label">Solde fidélité disponible</div></article>';
+    }).join(""):'<div class="empty-state">Aucun point pour le moment. Visitez un commerce partenaire et présentez votre QR.</div>';
+  }
+  async function loadLedger(){
+    const {data,error}=await db.from("fp_point_ledger").select("id,store_id,entry_type,points_delta,purchase_amount_dzd,note,created_at").eq("customer_id",session.user.id).order("created_at",{ascending:false}).limit(50);
+    if(error)throw error; ledger=data||[]; $("transactionCount").textContent=ledger.length; renderRecent();
+  }
+  function activityRow(row){
+    const store=stores.find(s=>s.id===row.store_id),positive=Number(row.points_delta)>0;
+    return '<div class="activity-row"><div><div class="activity-title">'+esc(store?.name||"Fidelity Point")+' · '+esc(row.note||row.entry_type||"Transaction")+'</div><div class="activity-meta">'+new Date(row.created_at).toLocaleString()+'</div></div><div class="'+(positive?"points-positive":"points-negative")+'">'+(positive?"+":"")+number(row.points_delta)+' pts</div></div>';
+  }
+  function renderRecent(){ $("recentActivity").innerHTML=ledger.length?ledger.slice(0,5).map(activityRow).join(""):'<div class="empty-state">Aucune transaction enregistrée.</div>'; }
+  function renderHistory(){ $("historyList").innerHTML=ledger.length?ledger.map(activityRow).join(""):'<div class="empty-state">Votre historique apparaîtra ici.</div>'; }
+  function renderStores(){
+    const q=($("storeSearch").value||"").toLowerCase();
+    const filtered=stores.filter(s=>(s.name+" "+(s.city||"")+" "+(s.wilaya||"")).toLowerCase().includes(q));
+    $("storesGrid").innerHTML=filtered.length?filtered.map(s=>{
+      const bal=balances.find(b=>b.store_id===s.id);
+      return '<article class="store-card"><div class="store-avatar">'+esc((s.name||"F").slice(0,1).toUpperCase())+'</div><div class="store-title">'+esc(s.name)+'</div><div class="store-meta">'+esc([s.city,s.wilaya].filter(Boolean).join(" · ")||"Algérie")+'</div><p class="tiny">'+esc(s.description||"Commerce partenaire Fidelity Point")+'</p><div class="balance-points">'+number(bal?.points_balance||0)+' <small>pts</small></div></article>';
+    }).join(""):'<div class="empty-state">Aucun commerce trouvé.</div>';
+  }
+  async function loadCard(){
+    const {data,error}=await db.from("fp_customer_cards").select("card_number,active").eq("customer_id",session.user.id).maybeSingle();
+    if(error)throw error;
+    $("cardHolder").textContent=profile.full_name||session.user.email||"Fidelity Member";
+    $("cardNumber").textContent=data?.card_number||"FP-••••••••";
+    qrToken=localStorage.getItem("fp-qr-token");
+    $("rotateCardBtn").classList.toggle("hidden",!data?.active);
+    $("createCardBtn").classList.toggle("hidden",!!(data?.active&&qrToken));
+    if(data?.active&&qrToken){renderQR(qrToken);$("qrCaption").textContent="Carte active · Présentez ce QR au commerçant.";}
+    else{$("qrCode").innerHTML='<div class="qr-placeholder">▦</div>';$("qrCaption").textContent=data?.active?"Carte déjà créée. Si le QR a été perdu, régénérez-le.":"Créez votre carte personnelle.";}
+  }
+  function renderQR(token){
+    $("qrCode").innerHTML="";
+    if(window.QRCode)new QRCode($("qrCode"),{text:token,width:170,height:170,colorDark:"#111827",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+  }
+  async function createCard(rotate=false){
+    const {data,error}=await db.functions.invoke("fp-customer-card",{body:{rotate}});
+    if(error)throw error;
+    if(data.qr_token){
+      qrToken=data.qr_token; localStorage.setItem("fp-qr-token",qrToken);
+      $("cardNumber").textContent=data.card_number||"Fidelity Point"; renderQR(qrToken);
+      $("qrCaption").textContent="Carte active · Présentez ce QR au commerçant.";
+      $("createCardBtn").classList.add("hidden"); $("rotateCardBtn").classList.remove("hidden"); toast("Votre carte QR est prête.");
+    }else{toast(data.message||"Carte existante");await loadCard();}
+  }
+  async function loadNotifications(){
+    const {data,error}=await db.from("fp_notifications").select("*").eq("customer_id",session.user.id).order("created_at",{ascending:false}).limit(30);
+    if(error)throw error;
+    const unread=(data||[]).filter(n=>!n.read_at).length; $("notifyDot").style.display=unread?"block":"none";
+    $("notificationList").innerHTML=data?.length?data.map(n=>'<div class="notification-item '+(n.read_at?"":"unread")+'"><b>'+esc(n.title||"Fidelity Point")+'</b><div>'+esc(n.body||"")+'</div><small>'+new Date(n.created_at).toLocaleString()+'</small></div>').join(""):'<div class="empty-state">Aucune notification.</div>';
+  }
+  function loadMerchantStores(){
+    const mine=stores.filter(s=>memberships.some(m=>m.store_id===s.id));
+    $("merchantStore").innerHTML='<option value="">Choisir un commerce</option>'+mine.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("");
+    if(mine.length===1)$("merchantStore").value=mine[0].id;
+  }
+  function parseScanned(decoded){
+    let token=decoded.trim();
+    try{const parsed=JSON.parse(token);if(parsed.token)token=parsed.token;}catch{}
+    scannedToken=token; $("customerScanned").textContent="QR client détecté · "+token.slice(0,8)+"…";
+    $("earnPointsBtn").disabled=false; $("redeemBtn").disabled=false;
+    msg("scanStatus","QR reconnu. Vérifiez le client avant de traiter la vente.","success");
+  }
+  async function startScanner(){
+    if(!window.Html5Qrcode){msg("scanStatus","Scanner QR indisponible. Vérifiez Internet.","error");return;}
+    try{
+      if(scanner)await scanner.stop().catch(()=>{});
+      scanner=new Html5Qrcode("reader");
+      await scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:220,height:220}},parseScanned,()=>{});
+      $("startScan").textContent="Caméra active";
+    }catch(e){msg("scanStatus","Caméra inaccessible. Autorisez l'accès caméra et utilisez HTTPS.","error");}
+  }
+  async function posAction(action){
+    const storeId=$("merchantStore").value;
+    if(!storeId)throw new Error("Choisissez un commerce.");
+    if(!scannedToken)throw new Error("Scannez d'abord le QR du client.");
+    const body={action,store_id:storeId,qr_token:scannedToken,idempotency_key:crypto.randomUUID()};
+    if(action==="earn"){body.amount_dzd=Number($("purchaseAmount").value);if(!body.amount_dzd||body.amount_dzd<=0)throw new Error("Saisissez un montant valide.");}
+    else{body.reward_id=$("rewardId").value.trim();if(!body.reward_id)throw new Error("Saisissez l'ID du cadeau.");}
+    const {data,error}=await db.functions.invoke("fp-pos",{body});
+    if(error)throw error;
+    if(!data.ok)throw new Error(data.error||"Transaction refusée");
+    const result=action==="earn"?String(data.points_awarded)+" points attribués.":"Échange confirmé · "+String(data.points_spent)+" points utilisés.";
+    msg("posMessage",result,"success"); toast("Transaction enregistrée.");
+    scannedToken=null; $("customerScanned").textContent=t("waitingForScan");
+    $("earnPointsBtn").disabled=true; $("redeemBtn").disabled=true;
+    await loadBalances(); await loadLedger();
+  }
+  async function authSubmit(e){
+    e.preventDefault(); msg("authMessage","");
+    try{
+      if(!db)await init();
+      const email=$("email").value.trim(),password=$("password").value;
+      if(authMode==="signup"){
+        const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim()}}});
+        if(error)throw error;
+        if(data.session){session=data.session;await enterApp();}
+        else msg("authMessage","Compte créé. Vérifiez votre e-mail pour confirmer l'inscription.","success");
+      }else{
+        const {data,error}=await db.auth.signInWithPassword({email,password});
+        if(error)throw error; session=data.session; await enterApp();
+      }
+    }catch(e){msg("authMessage",e.message,"error");}
+  }
+  function bind(){
+    document.querySelectorAll("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>authTab(b.dataset.authTab)));
+    $("authForm").addEventListener("submit",authSubmit);
+    $("language").addEventListener("change",e=>setLanguage(e.target.value));
+    $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();localStorage.removeItem("fp-qr-token");showAuth();});
+    $("mainTabs").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)switchView(b.dataset.view);});
+    document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.go)));
+    $("createCardBtn").addEventListener("click",()=>createCard(false).catch(e=>toast(e.message)));
+    $("rotateCardBtn").addEventListener("click",()=>{if(confirm("L'ancien QR sera invalidé. Continuer ?"))createCard(true).catch(e=>toast(e.message));});
+    $("storeSearch").addEventListener("input",renderStores);
+    $("startScan").addEventListener("click",startScanner);
+    $("earnPointsBtn").addEventListener("click",()=>posAction("earn").catch(e=>msg("posMessage",e.message,"error")));
+    $("redeemBtn").addEventListener("click",()=>posAction("redeem").catch(e=>msg("posMessage",e.message,"error")));
+    $("notifyBtn").addEventListener("click",()=>$("notificationDrawer").classList.toggle("hidden"));
+    $("closeDrawer").addEventListener("click",()=>$("notificationDrawer").classList.add("hidden"));
+    window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
+    $("installBtn").addEventListener("click",async()=>{if(installPrompt){installPrompt.prompt();installPrompt=null;}});
+  }
+  bind(); authTab("login"); init();
+  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+})();
