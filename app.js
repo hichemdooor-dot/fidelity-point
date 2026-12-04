@@ -20,7 +20,7 @@
   function authTab(mode){
     authMode=mode;
     document.querySelectorAll("[data-auth-tab]").forEach(b=>b.classList.toggle("active",b.dataset.authTab===mode));
-    $("nameField").classList.toggle("hidden",mode!=="signup");
+    $("nameField").classList.toggle("hidden",mode!=="signup"); $("requestFields").classList.toggle("hidden",mode!=="signup"); $("passwordField").classList.toggle("hidden",mode==="signup"); $("password").required=mode!=="signup"; $("forgotPasswordBtn").classList.toggle("hidden",mode==="signup"); $("resendConfirmationBtn").classList.add("hidden");
     $("authSubmit").textContent=t(mode);
     $("password").autocomplete=mode==="signup"?"new-password":"current-password";
   }
@@ -32,7 +32,7 @@
     if(view==="history")renderHistory();
     if(view==="merchant")loadMerchantStores();
     if(view==="wallet")loadCard();
-    if(view==="admin"&&profile?.role==="platform_admin")adminPanel("overview");
+    if(view==="admin"&&(profile?.role==="platform_admin"||memberships.some(m=>m.active&&["owner","manager"].includes(m.store_role))))adminPanel("overview");
   }
   async function init(){
     const lang=localStorage.getItem("fp-language")||"fr"; $("language").value=lang; setLanguage(lang); authTab("login");
@@ -41,7 +41,7 @@
       if(!cfg.SUPABASE_PUBLISHABLE_KEY||cfg.SUPABASE_PUBLISHABLE_KEY.includes("PASTE_"))throw new Error("Ajoutez la clé Supabase publishable dans config.js pour activer la connexion.");
       db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       const {data}=await db.auth.getSession(); session=data.session;
-      if(session)await enterApp();
+      if(session)await enterApp(); await loadPublicRequestStores();
       db.auth.onAuthStateChange((event,s)=>{
         session=s;
         if(event==="PASSWORD_RECOVERY"){showPasswordRecovery();return;}
@@ -50,7 +50,7 @@
     }catch(e){msg("authMessage",e.message,"error");}
   }
   function showAuth(){
-    $("authView").classList.remove("hidden"); $("appView").classList.add("hidden");
+    $("pendingView").classList.add("hidden"); $("authView").classList.remove("hidden"); $("appView").classList.add("hidden");
     $("logoutBtn").classList.add("hidden"); $("notifyBtn").classList.add("hidden");
   }
   async function enterApp(){
@@ -58,13 +58,13 @@
     try{
       const {data:p,error}=await db.from("fp_profiles").select("*").eq("user_id",session.user.id).single();
       if(error)throw error; profile=p;
-      $("authView").classList.add("hidden"); $("appView").classList.remove("hidden");
+      if(profile.approval_status!=="approved"){ $("authView").classList.add("hidden"); $("appView").classList.add("hidden"); $("pendingView").classList.remove("hidden"); $("pendingTitle").textContent=profile.approval_status==="rejected"?"Access request rejected":"Account awaiting approval"; $("pendingText").textContent=profile.approval_status==="rejected"?"Your access was not approved. Contact the administrator.":"Your account is awaiting approval. You can use Fidelity Point after approval."; return; }
+      $("pendingView").classList.add("hidden"); $("authView").classList.add("hidden"); $("appView").classList.remove("hidden");
       $("logoutBtn").classList.remove("hidden"); $("notifyBtn").classList.remove("hidden");
       $("welcomeTitle").textContent=(profile.full_name||session.user.email||"Bonjour").split(" ")[0];
       $("welcomeSub").textContent=session.user.email||"";
       $("roleChip").textContent=profile.role||"CUSTOMER"; $("adminUserId").textContent=profile.user_id;
-      $("adminTab").classList.toggle("hidden",profile.role!=="platform_admin");
-      await loadMemberships();
+      await loadMemberships(); const isStoreAdmin=memberships.some(m=>m.active&&["owner","manager"].includes(m.store_role)); $("adminTab").classList.toggle("hidden",profile.role!=="platform_admin"&&!isStoreAdmin); $("adminTab").querySelector("span").textContent=profile.role==="platform_admin"?"Administration":"Store management";
       await loadStores();
       $("merchantTab").classList.toggle("hidden",memberships.length===0);
       await Promise.all([loadBalances(),loadLedger(),loadNotifications()]);
@@ -121,6 +121,7 @@
     if(error)throw error; return data||[];
   }
   async function loadAdminStats(){
+    if(profile.role!=="platform_admin"){const mine=memberships.filter(m=>m.active&&["owner","manager"].includes(m.store_role)).map(m=>m.store_id); $("admCustomers").textContent="—"; $("admStores").textContent=String(mine.length); $("admStoreSub").textContent="Your managed stores"; $("admTransactions").textContent="—"; $("admIssued").textContent="—"; $("admRedeemed").textContent="—"; $("admRequests").textContent="—"; $("adminEmail").textContent=session.user.email||""; $("adminUserId").textContent=profile.user_id; return;}
     const {data,error}=await db.rpc("fp_admin_dashboard_stats"); if(error)throw error;
     $("admCustomers").textContent=number(data.customers); $("admStores").textContent=number(data.stores_total);
     $("admStoreSub").textContent=number(data.stores_active)+" active · "+number(data.stores_pending)+" pending";
@@ -129,15 +130,12 @@
     $("adminEmail").textContent=session.user.email||""; $("adminUserId").textContent=profile.user_id;
   }
   async function loadAdminRequests(){
-    const rows=await adminQuery("fp_access_requests","id,full_name,email,phone,requested_role,message,status,created_at");
+    const rows=await adminQuery("fp_access_requests","id,full_name,email,phone,requested_role,message,status,store_id,created_at");
     $("adminRequestsList").innerHTML=rows.length?rows.map(r=>'<div class="admin-row"><div><b>'+esc(r.full_name)+'</b><div class="activity-meta">'+esc(r.email)+' · '+esc(r.phone)+' · '+esc(r.requested_role)+' · '+esc(r.status)+'</div><p class="tiny">'+esc(r.message||"")+'</p></div>'+(r.status==="pending"?'<div class="admin-actions"><button class="btn btn-primary" data-request="'+r.id+'" data-status="approved">Approve</button><button class="btn btn-ghost" data-request="'+r.id+'" data-status="rejected">Reject</button></div>':'')+'</div>').join(""):'<div class="empty-state">No access requests.</div>';
   }
-  async function reviewAccessRequest(id,status){
-    const {error}=await db.from("fp_access_requests").update({status,reviewed_by:session.user.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
-    if(error)throw error; toast("Request "+status+"."); await loadAdminRequests(); await loadAdminStats();
-  }
+  async function reviewAccessRequest(id,status){ const {data,error}=await db.functions.invoke("fp-admin-users",{body:{action:"review_request",request_id:id,decision:status}}); if(error)throw error; if(!data?.ok)throw new Error(data?.error||"Request review failed"); if(data.temporary_password)msg("adminMessage","Approved account: "+data.email+" · Temporary password: "+data.temporary_password+" (copy it now and share privately).","success"); else toast("Request "+status+"."); await loadAdminRequests(); await loadAdminStats(); }
   async function loadAdminStores(){
-    adminStores=await adminQuery("fp_stores","id,name,slug,city,wilaya,phone,status,created_at");
+    adminStores=await adminQuery("fp_stores","id,name,slug,city,wilaya,phone,status,created_at"); $("adminStoreForm").classList.toggle("hidden",profile.role!=="platform_admin");
     const opts='<option value="">Select store</option>'+adminStores.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("");
     $("rewardStore").innerHTML=opts; $("campaignStore").innerHTML=opts;
     $("adminStoresList").innerHTML=adminStores.length?adminStores.map(s=>'<div class="admin-row"><div><b>'+esc(s.name)+'</b><div class="activity-meta">'+esc([s.city,s.wilaya].filter(Boolean).join(" · "))+' · '+esc(s.slug)+' · '+esc(s.status)+'</div></div><select data-store-status="'+s.id+'"><option value="pending" '+(s.status==="pending"?"selected":"")+'>Pending</option><option value="active" '+(s.status==="active"?"selected":"")+'>Active</option><option value="suspended" '+(s.status==="suspended"?"selected":"")+'>Suspended</option><option value="closed" '+(s.status==="closed"?"selected":"")+'>Closed</option></select></div>').join(""):'<div class="empty-state">No stores yet.</div>';
@@ -153,9 +151,10 @@
     toast("Store status updated."); await loadAdminStores(); await loadAdminStats();
   }
   async function loadAdminUsers(){
-    const rows=await adminQuery("fp_profiles","user_id,role,full_name,phone,preferred_language,created_at");
-    $("adminUsersList").innerHTML=rows.length?rows.map(u=>'<div class="admin-row"><div><b>'+esc(u.full_name||"Unnamed customer")+'</b><div class="activity-meta">'+esc(u.phone||"No phone")+' · '+esc(u.role)+' · '+new Date(u.created_at).toLocaleDateString()+'</div><div class="admin-id">'+esc(u.user_id)+'</div></div></div>').join(""):'<div class="empty-state">No profiles.</div>';
+    const rows=await adminQuery("fp_profiles","user_id,role,full_name,phone,preferred_language,approval_status,created_at"); const storeOpts='<option value="">No store assignment</option>'+adminStores.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join(""); $("adminNewStore").innerHTML=storeOpts; $("adminNewStoreRole").innerHTML=profile.role==="platform_admin"?'<option value="owner">Store owner</option><option value="manager">Store manager</option><option value="cashier">Cashier / Staff</option>':'<option value="cashier">Cashier / Staff</option>';
+    $("adminUsersList").innerHTML=rows.length?rows.map(u=>'<div class="admin-row"><div><b>'+esc(u.full_name||"Unnamed customer")+'</b><div class="activity-meta">'+esc(u.phone||"No phone")+' · '+esc(u.role)+' · '+esc(u.approval_status||"approved")+' · '+new Date(u.created_at).toLocaleDateString()+'</div><div class="admin-id">'+esc(u.user_id)+'</div></div></div>').join(""):'<div class="empty-state">No profiles.</div>';
   }
+  async function createAdminUser(e){ e.preventDefault(); const body={action:"create_user",full_name:$("adminNewName").value.trim(),email:$("adminNewEmail").value.trim(),phone:$("adminNewPhone").value.trim()||null,password:$("adminNewPassword").value||undefined,store_id:$("adminNewStore").value||null,store_role:$("adminNewStoreRole").value}; const {data,error}=await db.functions.invoke("fp-admin-users",{body}); if(error)throw error; if(!data?.ok)throw new Error(data?.error||"User creation failed"); msg("createdUserResult","Account created: "+data.email+" · Temporary password: "+data.temporary_password+" · Copy and share privately now.","success"); $("adminUserForm").reset(); await loadAdminUsers(); }
   async function loadAdminTransactions(){
     const rows=await adminQuery("fp_point_ledger","id,customer_id,store_id,entry_type,points_delta,purchase_amount_dzd,note,created_at");
     $("adminTransactionsList").innerHTML=rows.length?rows.map(x=>'<div class="admin-row"><div><b>'+esc(x.entry_type)+' · '+(Number(x.points_delta)>0?"+":"")+number(x.points_delta)+' pts</b><div class="activity-meta">'+esc(x.note||"")+' · '+new Date(x.created_at).toLocaleString()+'</div><div class="admin-id">Customer '+esc(x.customer_id)+' · Store '+esc(x.store_id||"—")+'</div></div></div>').join(""):'<div class="empty-state">No transactions.</div>';
@@ -186,7 +185,7 @@
     const {error}=await db.from("fp_store_campaigns").update({status}).eq("id",id); if(error)throw error; toast("Campaign updated."); await loadAdminCampaigns();
   }
   function bindAdmin(){
-    $("adminNav").addEventListener("click",e=>{const b=e.target.closest("[data-admin-view]");if(b)adminPanel(b.dataset.adminView);});
+    $("adminNav").addEventListener("click",e=>{const b=e.target.closest("[data-admin-view]");if(b)adminPanel(b.dataset.adminView);}); $("adminUserForm").addEventListener("submit",e=>createAdminUser(e).catch(x=>msg("createdUserResult",x.message,"error")));
     $("adminRequestsList").addEventListener("click",e=>{const b=e.target.closest("[data-request]");if(b)reviewAccessRequest(b.dataset.request,b.dataset.status).catch(x=>msg("adminMessage",x.message,"error"));});
     $("adminStoresList").addEventListener("change",e=>{const x=e.target.closest("[data-store-status]");if(x)updateAdminStore(x.dataset.storeStatus,x.value).catch(z=>msg("adminMessage",z.message,"error"));});
     $("adminRewardsList").addEventListener("change",e=>{const x=e.target.closest("[data-reward-status]");if(x)updateAdminReward(x.dataset.rewardStatus,x.value).catch(z=>msg("adminMessage",z.message,"error"));});
@@ -197,6 +196,7 @@
     [["refreshRequests",loadAdminRequests],["refreshStoresAdmin",loadAdminStores],["refreshUsers",loadAdminUsers],["refreshTransactions",loadAdminTransactions],["refreshRewards",loadAdminRewards],["refreshCampaigns",loadAdminCampaigns]].forEach(([id,fn])=>$(id).addEventListener("click",()=>fn().catch(x=>msg("adminMessage",x.message,"error"))));
   }
 
+  async function loadPublicRequestStores(){ if(!db)return; const {data}=await db.from("fp_stores").select("id,name").eq("status","active").order("name"); $("requestStore").innerHTML='<option value="">Choose a store if applicable</option>'+(data||[]).map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join(""); }
   async function loadCard(){
     const {data,error}=await db.from("fp_customer_cards").select("card_number,active").eq("customer_id",session.user.id).maybeSingle();
     if(error)throw error;
@@ -340,10 +340,11 @@
       if(!db)await init();
       const email=$("email").value.trim(),password=$("password").value;
       if(authMode==="signup"){
-        const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim()},emailRedirectTo:"https://hichemdooor-dot.github.io/fidelity-point/"}});
-        if(error)throw error;
-        if(data.session){session=data.session;await enterApp();}
-        else msg("authMessage","Compte créé. Vérifiez votre e-mail pour confirmer l'inscription.","success");
+        const full_name=$("fullName").value.trim(), phone=$("requestPhone").value.trim(), requested_role=$("requestRole").value, store_id=$("requestStore").value||null;
+        if(full_name.length<2)throw new Error("Enter your full name."); if(phone.length<5)throw new Error("Enter a valid phone number.");
+        if(["store_owner","staff"].includes(requested_role)&&!store_id)throw new Error("Choose the store you are requesting access to.");
+        const {error}=await db.from("fp_access_requests").insert({full_name,email,phone,requested_role,store_id,message:null,status:"pending"});
+        if(error)throw error; $("authForm").reset(); authTab("login"); msg("authMessage","Request submitted. An administrator will review it. No email verification is required.","success");
       }else{
         const {data,error}=await db.auth.signInWithPassword({email,password});
         if(error)throw error; session=data.session; await enterApp();
@@ -351,7 +352,7 @@
     }catch(e){msg("authMessage",e.message,"error");}
   }
   function bind(){
-    bindAdmin();
+    bindAdmin(); $("pendingLogout").addEventListener("click",async()=>{await db.auth.signOut();showAuth();}); $("requestRole").addEventListener("change",()=>{const role=$("requestRole").value;$("requestStore").required=["store_owner","staff"].includes(role);});
     document.querySelectorAll("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>authTab(b.dataset.authTab)));
     $("authForm").addEventListener("submit",authSubmit);
     $("forgotPasswordBtn").addEventListener("click",requestPasswordReset);
