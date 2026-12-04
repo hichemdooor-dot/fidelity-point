@@ -26,16 +26,31 @@
   }
 
   function openSideMenu(){
-    $("sideMenu").classList.add("open");
-    $("sideMenuBackdrop").classList.remove("hidden");
-    $("sideMenuToggle").setAttribute("aria-expanded","true");
+    const menu=$("sideMenu"), backdrop=$("sideMenuBackdrop"), toggle=$("sideMenuToggle");
+    if(!menu||!backdrop)return;
+    menu.classList.add("open");
+    menu.style.setProperty("transform","translateX(0)","important");
+    menu.style.setProperty("visibility","visible","important");
+    menu.style.setProperty("pointer-events","auto","important");
+    menu.style.setProperty("z-index","10020","important");
+    backdrop.classList.remove("hidden");
+    backdrop.style.setProperty("display","block","important");
+    backdrop.style.setProperty("z-index","10010","important");
+    if(toggle)toggle.setAttribute("aria-expanded","true");
     document.body.style.overflow="hidden";
   }
   function closeSideMenu(){
-    const menu=$("sideMenu"); if(!menu)return;
+    const menu=$("sideMenu"), backdrop=$("sideMenuBackdrop"), toggle=$("sideMenuToggle");
+    if(!menu||!backdrop)return;
     menu.classList.remove("open");
-    $("sideMenuBackdrop").classList.add("hidden");
-    $("sideMenuToggle").setAttribute("aria-expanded","false");
+    menu.style.removeProperty("transform");
+    menu.style.removeProperty("visibility");
+    menu.style.removeProperty("pointer-events");
+    menu.style.removeProperty("z-index");
+    backdrop.classList.add("hidden");
+    backdrop.style.removeProperty("display");
+    backdrop.style.removeProperty("z-index");
+    if(toggle)toggle.setAttribute("aria-expanded","false");
     document.body.style.overflow="";
   }
   function switchView(view){
