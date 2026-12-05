@@ -115,7 +115,10 @@
     if(view==="merchant")loadMerchantStores();
     if(view==="wallet")loadCard();
     closeSideMenu();
-    if(view==="admin"&&(profile?.role==="platform_admin"||memberships.some(m=>m.active&&["owner","manager"].includes(m.store_role))))adminPanel("overview");
+    if(view==="admin"&&(profile?.role==="platform_admin"||memberships.some(m=>m.active&&["owner","manager"].includes(m.store_role)))){
+      const savedAdminView=safeSessionGet("fp-last-admin-view:"+session?.user?.id);
+      adminPanel(savedAdminView&&roleAccess().adminViews.includes(savedAdminView)?savedAdminView:"overview");
+    }
   }
   async function init(){
     const lang=safeStorageGet("fp-language")||"fr"; $("language").value=lang; setLanguage(lang); authTab("login");
@@ -197,6 +200,7 @@
   function adminPanel(view){
     const allowed=roleAccess().adminViews;
     if(!allowed.includes(view))view=allowed[0]||"overview";
+    if(session?.user?.id)safeSessionSet("fp-last-admin-view:"+session.user.id,view);
     document.querySelectorAll(".admin-panel").forEach(p=>p.classList.add("hidden"));
     $("admin-"+view)?.classList.remove("hidden");
     document.querySelectorAll("[data-admin-view]").forEach(b=>b.classList.toggle("active",b.dataset.adminView===view));
