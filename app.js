@@ -48,6 +48,7 @@
   function openSideMenu(){
     const menu=$("sideMenu"), backdrop=$("sideMenuBackdrop"), toggle=$("sideMenuToggle");
     if(!menu||!backdrop)return;
+    safeSessionSet("fp-menu-open","1");
     menu.classList.add("open");
     document.body.classList.add("fp-menu-open");
     menu.style.setProperty("transform","translateX(0)","important");
@@ -63,6 +64,7 @@
   function closeSideMenu(){
     const menu=$("sideMenu"), backdrop=$("sideMenuBackdrop"), toggle=$("sideMenuToggle");
     if(!menu||!backdrop)return;
+    safeSessionSet("fp-menu-open","0");
     menu.classList.remove("open");
     document.body.classList.remove("fp-menu-open");
     menu.style.removeProperty("transform");
@@ -151,6 +153,7 @@
       await Promise.all([loadBalances(),loadLedger(),loadNotifications()]);
       const savedView=session?.user?.id?safeSessionGet("fp-last-view:"+session.user.id):null;
       switchView(savedView&&roleAccess().views.includes(savedView)?savedView:defaultView);
+      if(safeSessionGet("fp-menu-open")==="1")openSideMenu();
     }catch(e){toast(e.message||"Erreur de chargement");}
   }
   async function loadMemberships(){
