@@ -25,6 +25,12 @@
   function safeStorageRemove(key){
     try{window.localStorage.removeItem(key);}catch(error){console.warn("Fidelity Point could not remove a local value:",error?.name||error);}
   }
+  function safeSessionGet(key){
+    try{return window.sessionStorage.getItem(key);}catch(_){return null;}
+  }
+  function safeSessionSet(key,value){
+    try{window.sessionStorage.setItem(key,value);return true;}catch(error){console.warn("Fidelity Point could not save this tab's page:",error?.name||error);return false;}
+  }
   function setLanguage(lang){
     document.documentElement.lang=lang; document.documentElement.dir=lang==="ar"?"rtl":"ltr";
     document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});
@@ -98,6 +104,7 @@
   function switchView(view){
     const access=roleAccess();
     if(!access.views.includes(view))view=access.views[0];
+    if(session?.user?.id)safeSessionSet("fp-last-view:"+session.user.id,view);
     document.querySelectorAll(".view-panel").forEach(p=>p.classList.add("hidden"));
     $("view-"+view)?.classList.remove("hidden");
     document.querySelectorAll("#mainTabs [data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
@@ -142,7 +149,8 @@
       const defaultView=configureRoleMenu();
       await loadStores();
       await Promise.all([loadBalances(),loadLedger(),loadNotifications()]);
-      switchView(defaultView);
+      const savedView=session?.user?.id?safeSessionGet("fp-last-view:"+session.user.id):null;
+      switchView(savedView&&roleAccess().views.includes(savedView)?savedView:defaultView);
     }catch(e){toast(e.message||"Erreur de chargement");}
   }
   async function loadMemberships(){
