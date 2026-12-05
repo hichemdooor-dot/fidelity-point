@@ -369,3 +369,10 @@ body.fp-menu-open #sideMenuToggle:after{content:"×"!important;font-size:28px!im
 #mainTabs.side-menu-tabs .nav-icon{display:block!important;flex:0 0 21px!important;width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:.92}
 #mainTabs.side-menu-tabs button.active .nav-icon{opacity:1;filter:drop-shadow(0 1px 3px #ffffff30)}
 @media(min-width:701px){#mainTabs.side-menu-tabs .nav-icon{width:18px!important;height:18px!important;flex-basis:18px!important}}
+
+
+/* Admin section tabs use the same outline icon language as the main drawer. */
+#adminNav>button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:9px!important}
+#adminNav .nav-icon{display:block!important;flex:0 0 18px!important;width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:.92}
+#adminNav>button.active .nav-icon{opacity:1;filter:drop-shadow(0 1px 3px #ffffff30)}
+@media(max-width:600px){#adminNav>button{min-height:48px!important;padding:11px 13px!important;gap:8px!important}#adminNav .nav-icon{width:17px!important;height:17px!important;flex-basis:17px!important}}
