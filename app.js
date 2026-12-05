@@ -127,7 +127,7 @@
       if(!cfg.SUPABASE_PUBLISHABLE_KEY||cfg.SUPABASE_PUBLISHABLE_KEY.includes("PASTE_"))throw new Error("Ajoutez la clé Supabase publishable dans config.js pour activer la connexion.");
       db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       const {data}=await db.auth.getSession(); session=data.session;
-      if(session)await enterApp(); await loadPublicRequestStores();
+      if(session)await enterApp();
       db.auth.onAuthStateChange((event,s)=>{
         session=s;
         if(event==="PASSWORD_RECOVERY"){showPasswordRecovery();return;}
@@ -523,7 +523,7 @@
     $("sideMenuClose")?.addEventListener("click",closeSideMenu);
     $("sideMenuBackdrop")?.addEventListener("click",closeSideMenu);
     document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSideMenu();});
-    bindAdmin(); $("pendingLogout").addEventListener("click",async()=>{await db.auth.signOut();showAuth();}); $("requestRole").addEventListener("change",()=>{const role=$("requestRole").value;$("requestStore").required=["store_owner","staff"].includes(role);});
+    bindAdmin(); $("pendingLogout").addEventListener("click",async()=>{await db.auth.signOut();showAuth();});
     document.querySelectorAll("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>authTab(b.dataset.authTab)));
     $("authForm").addEventListener("submit",authSubmit);
     $("forgotPasswordBtn").addEventListener("click",requestPasswordReset);
