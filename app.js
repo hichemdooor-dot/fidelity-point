@@ -40,7 +40,7 @@
   function authTab(mode){
     authMode=mode;
     document.querySelectorAll("[data-auth-tab]").forEach(b=>b.classList.toggle("active",b.dataset.authTab===mode));
-    $("nameField").classList.toggle("hidden",mode!=="signup"); $("requestFields").classList.toggle("hidden",mode!=="signup"); $("passwordField").classList.toggle("hidden",mode==="signup"); $("password").required=mode!=="signup"; $("forgotPasswordBtn").classList.toggle("hidden",mode==="signup"); $("resendConfirmationBtn").classList.add("hidden");
+    $("nameField").classList.toggle("hidden",mode!=="signup"); $("requestFields").classList.toggle("hidden",mode!=="signup"); $("passwordField").classList.toggle("hidden",false); $("password").required=true; $("password").autocomplete=mode==="signup"?"new-password":"current-password"; $("password").minLength=8; $("forgotPasswordBtn").classList.toggle("hidden",mode==="signup"); $("resendConfirmationBtn").classList.add("hidden");
     $("authSubmit").textContent=t(mode);
     $("password").autocomplete=mode==="signup"?"new-password":"current-password";
   }
@@ -490,11 +490,16 @@
       if(!db)await init();
       const email=$("email").value.trim(),password=$("password").value;
       if(authMode==="signup"){
-        const full_name=$("fullName").value.trim(), phone=$("requestPhone").value.trim(), requested_role=$("requestRole").value, store_id=$("requestStore").value||null;
-        if(full_name.length<2)throw new Error("Enter your full name."); if(phone.length<5)throw new Error("Enter a valid phone number.");
-        if(["store_owner","staff"].includes(requested_role)&&!store_id)throw new Error("Choose the store you are requesting access to.");
-        const {error}=await db.from("fp_access_requests").insert({full_name,email,phone,requested_role,store_id,message:null,status:"pending"});
-        if(error)throw error; $("authForm").reset(); authTab("login"); msg("authMessage","Request submitted. An administrator will review it. No email verification is required.","success");
+        const full_name=$("fullName").value.trim(), phone=$("requestPhone").value.trim();
+        if(full_name.length<2)throw new Error("Enter your full name.");
+        if(phone.length<5)throw new Error("Enter a valid phone number.");
+        if(password.length<8)throw new Error("Password must contain at least 8 characters.");
+        const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name}}});
+        if(error)throw error;
+        const {error:requestError}=await db.from("fp_access_requests").insert({full_name,email,phone,requested_role:"customer",store_id:null,message:null,status:"pending"});
+        if(requestError)throw requestError;
+        $("authForm").reset(); authTab("login");
+        msg("authMessage","Customer account created. It will be activated after administrator approval. You can sign in once approved.","success");
       }else{
         const {data,error}=await db.auth.signInWithPassword({email,password});
         if(error)throw error; session=data.session; await enterApp();
