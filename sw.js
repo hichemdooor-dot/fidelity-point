@@ -1,4 +1,4 @@
-const CACHE = "fidelity-point-v27-v28-v29-v30";
+const CACHE = "fidelity-point-v31";
 const CORE = ["./", "./index.html", "./styles.css", "./app.js", "./config.js", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
