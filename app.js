@@ -63,7 +63,7 @@
     const cashier=activeMemberships.some(m=>m.store_role==="cashier");
     return {
       platformAdmin,storeManager,cashier,
-      views:platformAdmin?["admin"]:storeManager?["merchant","admin"]:cashier?["merchant"]:["home","wallet","stores","history"],
+      views:platformAdmin?["home","wallet","stores","history","merchant","admin"]:storeManager?["merchant","admin"]:cashier?["merchant"]:["home","wallet","stores","history"],
       adminViews:platformAdmin?["overview","requests","stores","users","transactions","rewards","earningRules","campaigns"]:storeManager?["overview","requests","users","transactions","rewards","earningRules","campaigns"]:[]
     };
   }
