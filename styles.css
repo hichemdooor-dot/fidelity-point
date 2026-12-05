@@ -362,3 +362,10 @@ body.fp-menu-open #sideMenuToggle:after{content:"×"!important;font-size:28px!im
 @media(min-width:701px){body>.topbar #sideMenuToggle{display:inline-flex!important}#sideMenu .side-menu-head button{display:grid!important}}
 [dir="rtl"] #sideMenu.side-menu{left:auto!important;right:0!important;inset:0 0 0 auto!important;transform:translateX(105%)!important}
 [dir="rtl"] #sideMenu.side-menu.open{transform:translateX(0)!important}
+
+
+/* Consistent outline iconography for the primary navigation. */
+#mainTabs.side-menu-tabs button{gap:14px!important}
+#mainTabs.side-menu-tabs .nav-icon{display:block!important;flex:0 0 21px!important;width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:.92}
+#mainTabs.side-menu-tabs button.active .nav-icon{opacity:1;filter:drop-shadow(0 1px 3px #ffffff30)}
+@media(min-width:701px){#mainTabs.side-menu-tabs .nav-icon{width:18px!important;height:18px!important;flex-basis:18px!important}}
