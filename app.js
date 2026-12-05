@@ -12,11 +12,24 @@
   const number = n => new Intl.NumberFormat("fr-DZ",{maximumFractionDigits:0}).format(Number(n||0));
   const toast = value => { $("toast").textContent=value; $("toast").classList.add("show"); setTimeout(()=>$("toast").classList.remove("show"),2800); };
   const msg = (id,value,type="") => { const el=$(id); if(el){el.textContent=value;el.className="message "+type;} };
+  function safeStorageGet(key){
+    try{return window.localStorage.getItem(key);}catch(_){return null;}
+  }
+  function safeStorageSet(key,value){
+    try{window.localStorage.setItem(key,value);return true;}
+    catch(error){
+      console.warn("Fidelity Point could not save a local preference:",error?.name||error);
+      return false;
+    }
+  }
+  function safeStorageRemove(key){
+    try{window.localStorage.removeItem(key);}catch(error){console.warn("Fidelity Point could not remove a local value:",error?.name||error);}
+  }
   function setLanguage(lang){
     document.documentElement.lang=lang; document.documentElement.dir=lang==="ar"?"rtl":"ltr";
     document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});
     document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{el.placeholder=t(el.dataset.i18nPlaceholder);});
-    localStorage.setItem("fp-language",lang);
+    safeStorageSet("fp-language",lang);
   }
   function authTab(mode){
     authMode=mode;
@@ -96,7 +109,7 @@
     if(view==="admin"&&(profile?.role==="platform_admin"||memberships.some(m=>m.active&&["owner","manager"].includes(m.store_role))))adminPanel("overview");
   }
   async function init(){
-    const lang=localStorage.getItem("fp-language")||"fr"; $("language").value=lang; setLanguage(lang); authTab("login");
+    const lang=safeStorageGet("fp-language")||"fr"; $("language").value=lang; setLanguage(lang); authTab("login");
     try{
       if(!window.supabase?.createClient)throw new Error("La bibliothèque Supabase n'a pas pu être chargée. Vérifiez Internet.");
       if(!cfg.SUPABASE_PUBLISHABLE_KEY||cfg.SUPABASE_PUBLISHABLE_KEY.includes("PASTE_"))throw new Error("Ajoutez la clé Supabase publishable dans config.js pour activer la connexion.");
@@ -312,7 +325,7 @@
     if(error)throw error;
     $("cardHolder").textContent=profile.full_name||session.user.email||"Fidelity Member";
     $("cardNumber").textContent=data?.card_number||"FP-••••••••";
-    qrToken=localStorage.getItem("fp-qr-token");
+    qrToken=safeStorageGet("fp-qr-token");
     const hasActiveCard=!!data?.active;
     const hasSavedToken=!!(hasActiveCard&&qrToken);
     $("rotateCardBtn").classList.toggle("hidden",!hasSavedToken);
@@ -338,7 +351,7 @@
     const {data,error}=await db.functions.invoke("fp-customer-card",{body:{rotate}});
     if(error)throw error;
     if(data.qr_token){
-      qrToken=data.qr_token; localStorage.setItem("fp-qr-token",qrToken); $("createCardBtn").dataset.recoverQr="false"; $("createCardBtn").textContent="Créer ma carte QR";
+      qrToken=data.qr_token; safeStorageSet("fp-qr-token",qrToken); $("createCardBtn").dataset.recoverQr="false"; $("createCardBtn").textContent="Créer ma carte QR";
       $("cardNumber").textContent=data.card_number||"Fidelity Point"; renderQR(qrToken);
       $("qrCaption").textContent="Carte active · Présentez ce QR au commerçant.";
       $("createCardBtn").classList.add("hidden"); $("rotateCardBtn").classList.remove("hidden"); toast("Votre carte QR est prête.");
@@ -497,7 +510,7 @@
     $("passwordRecoveryForm").addEventListener("submit",saveNewPassword);
     $("resendConfirmationBtn").addEventListener("click",resendConfirmation);
     $("language").addEventListener("change",e=>setLanguage(e.target.value));
-    $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();localStorage.removeItem("fp-qr-token");showAuth();});
+    $("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();safeStorageRemove("fp-qr-token");showAuth();});
     $("mainTabs").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)switchView(b.dataset.view);});
     document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.go)));
     $("createCardBtn").addEventListener("click",()=>createCard($("createCardBtn").dataset.recoverQr==="true").catch(e=>toast(e.message)));
